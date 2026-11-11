@@ -66,10 +66,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     private func setIcon(connected: Bool) {
-        let name = connected ? "doc.on.clipboard.fill" : "doc.on.clipboard"
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "Pano")
-        image?.isTemplate = true
-        item.button?.image = image
+        item.button?.image = makeStatusIcon(connected: connected)
         item.button?.appearsDisabled = !connected
     }
 
