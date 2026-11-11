@@ -1,14 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="start">Başlat</string>
-    <string name="stop">Durdur</string>
-    <string name="remove_battery_restriction">Pil kısıtlamasını kaldır</string>
-    <string name="battery_restriction_removed">Pil kısıtlaması kaldırıldı</string>
-    <string name="help">Mac\'e göndermek için: hızlı ayarlara \"Pano\" kutucuğunu ekle, ya da bir metni paylaş menüsünden Pano\'ya gönder. Mac\'te kopyaladıkların otomatik olarak buraya gelir.\n\nİlk bağlantıda iki cihazda da eşleşme onayı çıkar.</string>
-    <string name="status_permission_needed">Bluetooth ve bildirim izni gerekli</string>
-    <string name="status_stopped">Durduruldu</string>
     <string name="connected_to_mac">Mac\'e bağlı</string>
-    <string name="status_running_waiting">Çalışıyor, Mac bekleniyor</string>
     <string name="channel_name">Pano bağlantısı</string>
     <string name="notif_bluetooth_off">Bluetooth kapalı</string>
     <string name="notif_waiting_for_mac">Mac bekleniyor</string>
@@ -18,4 +10,29 @@
     <string name="sending_to_mac">Mac\'e gönderiliyor</string>
     <string name="mac_not_connected">Mac bağlı değil</string>
     <string name="text_too_long">Metin çok uzun</string>
+    <string name="status_permission_title">Pano\'nun izne ihtiyacı var</string>
+    <string name="status_permission_body">Arka planda çalışmaya devam edebilmesi için Bluetooth ve bildirim izni ver.</string>
+    <string name="status_off_title">Pano kapalı</string>
+    <string name="status_off_body">Panoyu Mac\'le paylaşmak için başlat.</string>
+    <string name="status_bt_off_title">Bluetooth kapalı</string>
+    <string name="status_bt_off_body">Mac\'e ulaşmak için Bluetooth\'u aç.</string>
+    <string name="status_waiting_title">Mac aranıyor</string>
+    <string name="status_waiting_body">Mac\'te Pano\'yu aç ve yaklaşık 10 metre yakında tut. İlk seferde iki cihaz da eşleşme onayı ister.</string>
+    <string name="status_connected_title">Mac\'e bağlı</string>
+    <string name="status_connected_body">Mac\'te kopyaladığın her şey burada yapıştırılmaya hazır.</string>
+    <string name="setup_title">Kurulum</string>
+    <string name="step_permission_title">Bluetooth\'a izin ver</string>
+    <string name="step_permission_body">Pano, Mac\'e bununla ulaşır.</string>
+    <string name="step_battery_title">Pano\'yu açık tut</string>
+    <string name="step_battery_body">Pil tasarrufu bağlantıyı kapatmasın.</string>
+    <string name="step_tile_title">Hızlı ayarlara ekle</string>
+    <string name="step_tile_body">Tek dokunuşla panoyu Mac\'e gönderir.</string>
+    <string name="step_done">%1$s, tamam</string>
+    <string name="action_allow">İzin ver</string>
+    <string name="action_add">Ekle</string>
+    <string name="usage_title">Telefondan göndermek</string>
+    <string name="usage_body">Bir şey kopyala, sonra hızlı ayarlardaki Pano kutucuğuna ya da bildirimdeki Mac\'e gönder\'e dokun. Herhangi bir metni paylaş menüsünden Pano\'ya da gönderebilirsin.\n\nMac\'te kopyaladıkların buraya kendiliğinden gelir.</string>
+    <string name="start_pano">Pano\'yu başlat</string>
+    <string name="stop_pano">Pano\'yu durdur</string>
+    <string name="turn_on_bluetooth">Bluetooth\'u aç</string>
 </resources>

@@ -1,15 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Pano</string>
-    <string name="start">Start</string>
-    <string name="stop">Stop</string>
-    <string name="remove_battery_restriction">Remove battery restriction</string>
-    <string name="battery_restriction_removed">Battery restriction removed</string>
-    <string name="help">To send to your Mac: add the \"Pano\" tile to Quick Settings, or share text to Pano from the share menu. Whatever you copy on your Mac arrives here automatically.\n\nThe first time they connect, both devices ask you to confirm pairing.</string>
-    <string name="status_permission_needed">Bluetooth and notification permission required</string>
-    <string name="status_stopped">Stopped</string>
     <string name="connected_to_mac">Connected to Mac</string>
-    <string name="status_running_waiting">Running, waiting for Mac</string>
     <string name="channel_name">Pano connection</string>
     <string name="notif_bluetooth_off">Bluetooth is off</string>
     <string name="notif_waiting_for_mac">Waiting for Mac</string>
@@ -19,4 +11,29 @@
     <string name="sending_to_mac">Sending to Mac</string>
     <string name="mac_not_connected">Mac not connected</string>
     <string name="text_too_long">Text is too long</string>
+    <string name="status_permission_title">Pano needs permission</string>
+    <string name="status_permission_body">Allow Bluetooth and notifications so Pano can keep running in the background.</string>
+    <string name="status_off_title">Pano is off</string>
+    <string name="status_off_body">Start it to share your clipboard with your Mac.</string>
+    <string name="status_bt_off_title">Bluetooth is off</string>
+    <string name="status_bt_off_body">Turn it on to reach your Mac.</string>
+    <string name="status_waiting_title">Looking for your Mac</string>
+    <string name="status_waiting_body">Open Pano on your Mac and keep it within about 10 metres. The first time, both devices ask you to confirm pairing.</string>
+    <string name="status_connected_title">Connected to your Mac</string>
+    <string name="status_connected_body">What you copy on your Mac is ready to paste here.</string>
+    <string name="setup_title">Setup</string>
+    <string name="step_permission_title">Allow Bluetooth</string>
+    <string name="step_permission_body">Pano uses it to reach your Mac.</string>
+    <string name="step_battery_title">Keep Pano running</string>
+    <string name="step_battery_body">Stops battery saving from closing the connection.</string>
+    <string name="step_tile_title">Add the Quick Settings tile</string>
+    <string name="step_tile_body">One tap sends your clipboard to the Mac.</string>
+    <string name="step_done">%1$s, done</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_add">Add</string>
+    <string name="usage_title">Sending from this phone</string>
+    <string name="usage_body">Copy something, then tap the Pano tile in Quick Settings or Send to Mac in the notification. You can also share any text to Pano.\n\nWhatever you copy on your Mac arrives here on its own.</string>
+    <string name="start_pano">Start Pano</string>
+    <string name="stop_pano">Stop Pano</string>
+    <string name="turn_on_bluetooth">Turn on Bluetooth</string>
 </resources>

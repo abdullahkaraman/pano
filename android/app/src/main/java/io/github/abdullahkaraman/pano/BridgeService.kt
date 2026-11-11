@@ -53,6 +53,9 @@ class BridgeService : Service() {
         @Volatile var instance: BridgeService? = null
             private set
 
+        /** Açık ekranın durumu yeniden çizmesi için; ana thread'de çağrılır. */
+        var onChange: (() -> Unit)? = null
+
         val isConnected: Boolean get() = instance?.let { it.mac != null && it.subscribed } ?: false
 
         fun start(context: Context) {
@@ -96,6 +99,7 @@ class BridgeService : Service() {
         unregisterReceiver(btState)
         tearDown()
         instance = null
+        onChange?.invoke()
         super.onDestroy()
     }
 
@@ -302,6 +306,7 @@ class BridgeService : Service() {
     private fun refresh() {
         getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification())
         TileService.requestListeningState(this, ComponentName(this, ClipTileService::class.java))
+        onChange?.invoke()
     }
 
     private fun notification(): Notification {
