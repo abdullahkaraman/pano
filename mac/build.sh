@@ -25,7 +25,7 @@ xattr -c "$APP/Contents/Resources/AppIcon.icns"
 codesign --force --sign - "$APP"
 ZIP=build/Pano-mac-$VERSION.zip
 rm -f "$ZIP"
-ditto -c -k --keepParent "$APP" "$ZIP"
+ditto -c -k --norsrc --noextattr --keepParent "$APP" "$ZIP"
 echo "Hazır: $PWD/$APP"
 echo "Sürüm zip'i: $PWD/$ZIP"
 if [ "${1:-}" = "--install" ]; then
