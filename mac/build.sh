@@ -19,6 +19,8 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 swiftc -O -target arm64-apple-macos13.0 -o "$APP/Contents/MacOS/Pano" Sources/*.swift
 cp Info.plist "$APP/Contents/Info.plist"
 cp -R Resources/en.lproj Resources/tr.lproj "$APP/Contents/Resources/"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+xattr -c "$APP/Contents/Resources/AppIcon.icns"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" -c "Set :CFBundleVersion $BUILD" "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP"
 ZIP=build/Pano-mac-$VERSION.zip
