@@ -27,9 +27,9 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     /// Kuyruğa alındıysa nil, alınmadıysa sebep döner.
     @discardableResult
     func send(_ text: String) -> String? {
-        guard ready, let p = peripheral else { return "Telefon bağlı değil" }
+        guard ready, let p = peripheral else { return NSLocalizedString("send.phone_not_connected", comment: "") }
         let size = max(20, p.maximumWriteValueLength(for: .withoutResponse))
-        guard let chunks = frame(text, chunkSize: size) else { return "Metin çok uzun" }
+        guard let chunks = frame(text, chunkSize: size) else { return NSLocalizedString("send.text_too_long", comment: "") }
         outQueue.append(contentsOf: chunks)
         pump()
         return nil
@@ -45,7 +45,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     private func scan() {
         guard central.state == .poweredOn else { return }
-        report("Telefon aranıyor…")
+        report(NSLocalizedString("status.searching", comment: ""))
         central.scanForPeripherals(withServices: [serviceUUID])
     }
 
@@ -62,9 +62,9 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     func centralManagerDidUpdateState(_ c: CBCentralManager) {
         switch c.state {
         case .poweredOn: scan()
-        case .poweredOff: reset(); report("Bluetooth kapalı")
-        case .unauthorized: report("Bluetooth izni yok")
-        default: report("Bluetooth hazır değil")
+        case .poweredOff: reset(); report(NSLocalizedString("status.bluetooth_off", comment: ""))
+        case .unauthorized: report(NSLocalizedString("status.bluetooth_unauthorized", comment: ""))
+        default: report(NSLocalizedString("status.bluetooth_unavailable", comment: ""))
         }
     }
 
@@ -74,7 +74,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         c.stopScan()
         peripheral = p
         p.delegate = self
-        report("Bağlanıyor…")
+        report(NSLocalizedString("status.connecting", comment: ""))
         c.connect(p)
     }
 
@@ -116,12 +116,12 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor ch: CBCharacteristic, error: Error?) {
         if let error {
-            report("Eşleşme olmadı: \(error.localizedDescription)")
+            report(String(format: NSLocalizedString("status.pairing_failed", comment: ""), error.localizedDescription))
             central.cancelPeripheralConnection(p)
             return
         }
         ready = ch.isNotifying
-        report(ready ? "Telefona bağlı" : "Bağlantı hazır değil", connected: ready)
+        report(ready ? NSLocalizedString("status.connected", comment: "") : NSLocalizedString("status.link_not_ready", comment: ""), connected: ready)
         pump()
     }
 

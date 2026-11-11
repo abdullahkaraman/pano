@@ -1,0 +1,17 @@
+"starting" = "Başlıyor…";
+"menu.send_now" = "Panoyu şimdi gönder";
+"menu.auto_send" = "Kopyalananı otomatik gönder";
+"menu.launch_at_login" = "Girişte başlat";
+"menu.quit" = "Çık";
+"status.nothing_to_send" = "Panoda gönderilecek metin yok";
+"status.login_failed" = "Girişte başlatma ayarlanamadı";
+"status.searching" = "Telefon aranıyor…";
+"status.bluetooth_off" = "Bluetooth kapalı";
+"status.bluetooth_unauthorized" = "Bluetooth izni yok";
+"status.bluetooth_unavailable" = "Bluetooth hazır değil";
+"status.connecting" = "Bağlanıyor…";
+"status.pairing_failed" = "Eşleşme olmadı: %@";
+"status.connected" = "Telefona bağlı";
+"status.link_not_ready" = "Bağlantı hazır değil";
+"send.phone_not_connected" = "Telefon bağlı değil";
+"send.text_too_long" = "Metin çok uzun";

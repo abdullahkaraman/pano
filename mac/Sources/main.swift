@@ -7,9 +7,9 @@ final class App: NSObject, NSApplicationDelegate {
     private let pasteboard = NSPasteboard.general
     private var lastChange = NSPasteboard.general.changeCount
     private var item: NSStatusItem!
-    private let stateItem = NSMenuItem(title: "Başlıyor…", action: nil, keyEquivalent: "")
-    private let autoItem = NSMenuItem(title: "Kopyalananı otomatik gönder", action: #selector(toggleAuto), keyEquivalent: "")
-    private let loginItem = NSMenuItem(title: "Girişte başlat", action: #selector(toggleLogin), keyEquivalent: "")
+    private let stateItem = NSMenuItem(title: NSLocalizedString("starting", comment: ""), action: nil, keyEquivalent: "")
+    private let autoItem = NSMenuItem(title: NSLocalizedString("menu.auto_send", comment: ""), action: #selector(toggleAuto), keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: NSLocalizedString("menu.launch_at_login", comment: ""), action: #selector(toggleLogin), keyEquivalent: "")
 
     private var autoSend: Bool {
         get { UserDefaults.standard.object(forKey: "autoSend") as? Bool ?? true }
@@ -24,10 +24,10 @@ final class App: NSObject, NSApplicationDelegate {
         stateItem.isEnabled = false
         menu.addItem(stateItem)
         menu.addItem(.separator())
-        let sendNow = NSMenuItem(title: "Panoyu şimdi gönder", action: #selector(sendNow), keyEquivalent: "")
+        let sendNow = NSMenuItem(title: NSLocalizedString("menu.send_now", comment: ""), action: #selector(sendNow), keyEquivalent: "")
         for i in [sendNow, autoItem, loginItem] { i.target = self; menu.addItem(i) }
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Çık", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: NSLocalizedString("menu.quit", comment: ""), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
         refreshChecks()
 
@@ -79,7 +79,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     @objc private func sendNow() {
-        guard let text = shareableText() else { stateItem.title = "Panoda gönderilecek metin yok"; return }
+        guard let text = shareableText() else { stateItem.title = NSLocalizedString("status.nothing_to_send", comment: ""); return }
         if let reason = bridge.send(text) { stateItem.title = reason }
     }
 
@@ -96,7 +96,7 @@ final class App: NSObject, NSApplicationDelegate {
                 try SMAppService.mainApp.register()
             }
         } catch {
-            stateItem.title = "Girişte başlatma ayarlanamadı"
+            stateItem.title = NSLocalizedString("status.login_failed", comment: "")
         }
         refreshChecks()
     }

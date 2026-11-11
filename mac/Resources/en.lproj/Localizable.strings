@@ -1,0 +1,17 @@
+"starting" = "Starting…";
+"menu.send_now" = "Send clipboard now";
+"menu.auto_send" = "Auto-send copied text";
+"menu.launch_at_login" = "Launch at login";
+"menu.quit" = "Quit";
+"status.nothing_to_send" = "No text on the clipboard to send";
+"status.login_failed" = "Could not change launch at login";
+"status.searching" = "Searching for phone…";
+"status.bluetooth_off" = "Bluetooth is off";
+"status.bluetooth_unauthorized" = "Bluetooth permission denied";
+"status.bluetooth_unavailable" = "Bluetooth is not ready";
+"status.connecting" = "Connecting…";
+"status.pairing_failed" = "Pairing failed: %@";
+"status.connected" = "Connected to phone";
+"status.link_not_ready" = "Connection not ready";
+"send.phone_not_connected" = "Phone not connected";
+"send.text_too_long" = "Text is too long";
