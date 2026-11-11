@@ -41,22 +41,20 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(pad, pad * 2, pad, pad)
         }
-        root.addView(TextView(this).apply { text = "Pano"; textSize = 28f })
+        root.addView(TextView(this).apply { text = getString(R.string.app_name); textSize = 28f })
         status = TextView(this).apply { textSize = 16f; setPadding(0, pad / 2, 0, pad) }
         root.addView(status)
-        root.addView(Button(this).apply { text = "Başlat"; setOnClickListener { startBridge() } })
-        battery = Button(this).apply { text = "Pil kısıtlamasını kaldır"; setOnClickListener { askBattery() } }
+        root.addView(Button(this).apply { text = getString(R.string.start); setOnClickListener { startBridge() } })
+        battery = Button(this).apply { text = getString(R.string.remove_battery_restriction); setOnClickListener { askBattery() } }
         root.addView(battery)
         root.addView(Button(this).apply {
-            text = "Durdur"
+            text = getString(R.string.stop)
             setOnClickListener { stopService(Intent(this@MainActivity, BridgeService::class.java)); render() }
         })
         root.addView(TextView(this).apply {
             textSize = 14f
             setPadding(0, pad, 0, 0)
-            text = "Mac'e göndermek için: hızlı ayarlara \"Pano\" kutucuğunu ekle, ya da bir metni " +
-                "paylaş menüsünden Pano'ya gönder. Mac'te kopyaladıkların otomatik olarak buraya gelir.\n\n" +
-                "İlk bağlantıda iki cihazda da eşleşme onayı çıkar."
+            text = getString(R.string.help)
         })
         setContentView(root)
     }
@@ -90,13 +88,13 @@ class MainActivity : Activity() {
 
     private fun render() {
         status.text = when {
-            !hasPermissions(this) -> "Bluetooth ve bildirim izni gerekli"
-            BridgeService.instance == null -> "Durduruldu"
-            BridgeService.isConnected -> "Mac'e bağlı"
-            else -> "Çalışıyor, Mac bekleniyor"
+            !hasPermissions(this) -> getString(R.string.status_permission_needed)
+            BridgeService.instance == null -> getString(R.string.status_stopped)
+            BridgeService.isConnected -> getString(R.string.connected_to_mac)
+            else -> getString(R.string.status_running_waiting)
         }
         val exempt = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         battery.isEnabled = !exempt
-        battery.text = if (exempt) "Pil kısıtlaması kaldırıldı" else "Pil kısıtlamasını kaldır"
+        battery.text = getString(if (exempt) R.string.battery_restriction_removed else R.string.remove_battery_restriction)
     }
 }

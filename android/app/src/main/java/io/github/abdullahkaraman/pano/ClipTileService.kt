@@ -11,7 +11,7 @@ class ClipTileService : TileService() {
     override fun onStartListening() {
         qsTile?.apply {
             state = if (BridgeService.isConnected) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-            subtitle = if (BridgeService.isConnected) "Mac'e bağlı" else "Bağlı değil"
+            subtitle = getString(if (BridgeService.isConnected) R.string.connected_to_mac else R.string.tile_not_connected)
             updateTile()
         }
     }

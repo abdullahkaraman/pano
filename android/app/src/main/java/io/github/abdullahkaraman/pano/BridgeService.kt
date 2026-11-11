@@ -81,7 +81,7 @@ class BridgeService : Service() {
         instance = this
         manager = getSystemService(BluetoothManager::class.java)
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Pano bağlantısı", NotificationManager.IMPORTANCE_MIN)
+            NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_MIN)
         )
         registerReceiver(btState, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
     }
@@ -101,11 +101,11 @@ class BridgeService : Service() {
 
     // ---- Mac'e gönderme ----
 
-    /** Kuyruğa alındıysa null, alınmadıysa kullanıcıya gösterilecek sebep döner. */
-    fun send(text: String): String? {
+    /** Kuyruğa alındıysa null, alınmadıysa kullanıcıya gösterilecek sebebin string kaynak kimliği döner. */
+    fun send(text: String): Int? {
         val device = mac
-        if (device == null || !subscribed) return "Mac bağlı değil"
-        val chunks = frame(text, (mtus[device] ?: 23) - 3) ?: return "Metin çok uzun"
+        if (device == null || !subscribed) return R.string.mac_not_connected
+        val chunks = frame(text, (mtus[device] ?: 23) - 3) ?: return R.string.text_too_long
         outQueue.addAll(chunks)
         pump()
         return null
@@ -313,17 +313,17 @@ class BridgeService : Service() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         val text = when {
-            manager.adapter?.isEnabled != true -> "Bluetooth kapalı"
-            isConnected -> "Mac'e bağlı"
-            else -> "Mac bekleniyor"
+            manager.adapter?.isEnabled != true -> getString(R.string.notif_bluetooth_off)
+            isConnected -> getString(R.string.connected_to_mac)
+            else -> getString(R.string.notif_waiting_for_mac)
         }
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_pano)
-            .setContentTitle("Pano")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Mac'e gönder", sendIntent).build())
+            .addAction(Notification.Action.Builder(null, getString(R.string.send_to_mac), sendIntent).build())
             .build()
     }
 }

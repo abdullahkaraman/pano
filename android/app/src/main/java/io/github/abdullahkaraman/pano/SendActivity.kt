@@ -33,8 +33,8 @@ class SendActivity : Activity() {
     private fun finishWith(text: String?) {
         done = true
         val message = when {
-            text.isNullOrEmpty() -> "Pano boş"
-            else -> BridgeService.instance?.send(text) ?: "Mac'e gönderiliyor"
+            text.isNullOrEmpty() -> R.string.clipboard_empty
+            else -> BridgeService.instance?.send(text) ?: R.string.sending_to_mac
         }
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         finish()

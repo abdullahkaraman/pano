@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Pano</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="remove_battery_restriction">Remove battery restriction</string>
+    <string name="battery_restriction_removed">Battery restriction removed</string>
+    <string name="help">To send to your Mac: add the \"Pano\" tile to Quick Settings, or share text to Pano from the share menu. Whatever you copy on your Mac arrives here automatically.\n\nThe first time they connect, both devices ask you to confirm pairing.</string>
+    <string name="status_permission_needed">Bluetooth and notification permission required</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="connected_to_mac">Connected to Mac</string>
+    <string name="status_running_waiting">Running, waiting for Mac</string>
+    <string name="channel_name">Pano connection</string>
+    <string name="notif_bluetooth_off">Bluetooth is off</string>
+    <string name="notif_waiting_for_mac">Waiting for Mac</string>
+    <string name="send_to_mac">Send to Mac</string>
+    <string name="tile_not_connected">Not connected</string>
+    <string name="clipboard_empty">Clipboard is empty</string>
+    <string name="sending_to_mac">Sending to Mac</string>
+    <string name="mac_not_connected">Mac not connected</string>
+    <string name="text_too_long">Text is too long</string>
+</resources>

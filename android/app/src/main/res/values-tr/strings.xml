@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start">Başlat</string>
+    <string name="stop">Durdur</string>
+    <string name="remove_battery_restriction">Pil kısıtlamasını kaldır</string>
+    <string name="battery_restriction_removed">Pil kısıtlaması kaldırıldı</string>
+    <string name="help">Mac\'e göndermek için: hızlı ayarlara \"Pano\" kutucuğunu ekle, ya da bir metni paylaş menüsünden Pano\'ya gönder. Mac\'te kopyaladıkların otomatik olarak buraya gelir.\n\nİlk bağlantıda iki cihazda da eşleşme onayı çıkar.</string>
+    <string name="status_permission_needed">Bluetooth ve bildirim izni gerekli</string>
+    <string name="status_stopped">Durduruldu</string>
+    <string name="connected_to_mac">Mac\'e bağlı</string>
+    <string name="status_running_waiting">Çalışıyor, Mac bekleniyor</string>
+    <string name="channel_name">Pano bağlantısı</string>
+    <string name="notif_bluetooth_off">Bluetooth kapalı</string>
+    <string name="notif_waiting_for_mac">Mac bekleniyor</string>
+    <string name="send_to_mac">Mac\'e gönder</string>
+    <string name="tile_not_connected">Bağlı değil</string>
+    <string name="clipboard_empty">Pano boş</string>
+    <string name="sending_to_mac">Mac\'e gönderiliyor</string>
+    <string name="mac_not_connected">Mac bağlı değil</string>
+    <string name="text_too_long">Metin çok uzun</string>
+</resources>
