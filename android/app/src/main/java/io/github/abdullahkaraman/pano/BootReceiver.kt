@@ -1,4 +1,4 @@
-package app.pano
+package io.github.abdullahkaraman.pano
 
 import android.content.BroadcastReceiver
 import android.content.Context

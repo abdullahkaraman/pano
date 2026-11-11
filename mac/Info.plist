@@ -5,7 +5,7 @@
     <key>CFBundleExecutable</key>
     <string>Pano</string>
     <key>CFBundleIdentifier</key>
-    <string>app.pano.mac</string>
+    <string>io.github.abdullahkaraman.pano</string>
     <key>CFBundleName</key>
     <string>Pano</string>
     <key>CFBundlePackageType</key>

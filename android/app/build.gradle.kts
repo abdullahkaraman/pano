@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "app.pano"
+    namespace = "io.github.abdullahkaraman.pano"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "app.pano"
+        applicationId = "io.github.abdullahkaraman.pano"
         minSdk = 34
         targetSdk = 36
         versionCode = 1

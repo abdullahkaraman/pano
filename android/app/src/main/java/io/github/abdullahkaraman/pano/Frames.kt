@@ -1,4 +1,4 @@
-package app.pano
+package io.github.abdullahkaraman.pano
 
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
