@@ -8,7 +8,11 @@ mkdir -p "$APP/Contents/MacOS"
 swiftc -O -target arm64-apple-macos13.0 -o "$APP/Contents/MacOS/Pano" Sources/*.swift
 cp Info.plist "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP"
+ZIP=build/Pano-mac.zip
+rm -f "$ZIP"
+ditto -c -k --keepParent "$APP" "$ZIP"
 echo "Hazır: $PWD/$APP"
+echo "Sürüm zip'i: $PWD/$ZIP"
 if [ "${1:-}" = "--install" ]; then
     pkill -x Pano 2>/dev/null || true
     rm -rf /Applications/Pano.app
