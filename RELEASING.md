@@ -1,5 +1,10 @@
 # Releasing
 
+> **The Android release key must never change or be lost.** Android only installs an
+> update if it is signed with the same key as the installed app. If the key is lost or
+> replaced, every installed user must uninstall and reinstall. Back up the keystore file
+> and its passwords in at least two safe places, outside this repository.
+
 ## One-time: create the Android signing key
 
 Run this once and keep the keystore file and its passwords somewhere safe. If you lose
@@ -25,12 +30,17 @@ signs with the debug key. That APK is fine for testing but must not be published
 
 ## Release steps
 
-1. Bump `versionCode` and `versionName` in `android/app/build.gradle.kts` and
-   `CFBundleShortVersionString` / `CFBundleVersion` in `mac/Info.plist`. Commit.
-2. Build the Mac app and zip: `cd mac && ./build.sh` produces `mac/build/Pano-mac.zip`.
+The version lives in one place, the `VERSION` file (`X.Y.Z`, minor and patch below 100).
+Android reads it for `versionName` and derives `versionCode = major*10000 + minor*100 + patch`;
+`mac/build.sh` stamps the same values into the app bundle.
+
+1. Bump `VERSION`. Add a section for the new version to `CHANGELOG.md`.
+2. Build the Mac app and zip: `cd mac && ./build.sh` produces
+   `mac/build/Pano-mac-<version>.zip`.
 3. Build the signed APK: `cd android && ./gradlew assembleRelease` produces
    `android/app/build/outputs/apk/release/app-release.apk`. Check it is signed with
    your release key: `apksigner verify --print-certs app-release.apk`.
-4. Tag the commit: `git tag v0.1.0 && git push origin v0.1.0`.
-5. Create a GitHub release for the tag and upload `Pano-mac.zip` and the APK
-   (for example renamed to `Pano-android.apk`).
+4. Commit (`chore(release): vX.Y.Z`) and tag the commit: `git tag vX.Y.Z`.
+5. Push the commit and tag, then create a GitHub release for the tag and upload
+   `Pano-mac-<version>.zip` and the release APK (for example renamed to
+   `Pano-android-<version>.apk`).

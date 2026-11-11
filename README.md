@@ -5,14 +5,14 @@
 Pano shares clipboard text between a Mac and an Android phone over Bluetooth Low Energy.
 There is no network, no server and no account. Nothing leaves the two devices.
 
-The app's own interface (menu bar, phone screens, notifications) is in Turkish only.
+The interface (menu bar, phone screens, notifications) follows the device language: English or Turkish.
 
 ## What it does
 
 - **Mac to phone, automatic.** Text you copy on the Mac lands on the phone's clipboard.
 - **Phone to Mac, one tap.** Android does not let background apps read the clipboard, so
   the phone cannot notice a copy by itself. You send it with one tap: the **Pano** Quick
-  Settings tile, the **Mac'e gönder** button in the notification, or **Mac'e gönder** in
+  Settings tile, the **Send to Mac** button in the notification, or **Send to Mac** in
   the share menu.
 
 ## What it does not do
@@ -30,7 +30,7 @@ The app's own interface (menu bar, phone screens, notifications) is in Turkish o
 
 ### From a release
 
-1. Download `Pano-mac.zip` and the Android APK from the Releases page.
+1. Download `Pano-mac-<version>.zip` and the Android APK from the Releases page.
 2. **Mac:** unzip and move `Pano.app` to `/Applications`. The app is ad-hoc signed and
    not notarized (notarization needs a paid Apple Developer account), so macOS will
    refuse the first launch. Right-click `Pano.app`, choose **Open**, then **Open** again.
@@ -48,7 +48,7 @@ Mac (needs Xcode command line tools):
 cd mac && ./build.sh --install     # builds, signs ad hoc, copies to /Applications, launches
 ```
 
-`./build.sh` alone only builds `mac/build/Pano.app` and `mac/build/Pano-mac.zip`.
+`./build.sh` alone only builds `mac/build/Pano.app` and `mac/build/Pano-mac-<version>.zip`.
 
 Android (needs JDK 17+ and the Android SDK; put its path in `android/local.properties`
 as `sdk.dir=...`):
@@ -62,15 +62,15 @@ Or install `android/app/build/outputs/apk/debug/app-debug.apk` by hand.
 ## First-time setup
 
 1. **Mac:** start Pano. A clipboard icon appears in the menu bar. Allow the Bluetooth
-   permission. In the menu, turn on **Girişte başlat** to launch at login.
-2. **Phone:** open Pano, tap **Başlat**, grant the permissions, then tap **Pil
-   kısıtlamasını kaldır** and allow it.
+   permission. In the menu, turn on **Launch at login** to launch at login.
+2. **Phone:** open Pano, tap **Start**, grant the permissions, then tap **Remove
+   battery restriction** and allow it.
 3. **Pairing:** on first connection both devices show a Bluetooth pairing prompt.
    Confirm it on both. Pairing is normal operating system bonding, triggered because the
    characteristics require encryption.
 4. **Quick Settings tile:** swipe down twice, tap the edit (pencil) button, and drag the
    **Pano** tile into the active area.
-5. **Share menu:** in any app, share text and choose **Mac'e gönder**.
+5. **Share menu:** in any app, share text and choose **Send to Mac**.
 
 ### Battery restriction
 

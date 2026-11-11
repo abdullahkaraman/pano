@@ -5,7 +5,7 @@
 Pano, bir Mac ile bir Android telefon arasında pano metnini Bluetooth Low Energy
 üzerinden paylaşır. Ağ, sunucu ve hesap yok. Hiçbir şey iki cihazın dışına çıkmaz.
 
-Uygulamanın kendi arayüzü (menü çubuğu, telefon ekranları, bildirimler) yalnızca Türkçedir.
+Arayüz (menü çubuğu, telefon ekranları, bildirimler) cihazın diline uyar: İngilizce ya da Türkçe.
 
 ## Ne yapar
 
@@ -30,7 +30,7 @@ Uygulamanın kendi arayüzü (menü çubuğu, telefon ekranları, bildirimler) y
 
 ### Hazır sürümden
 
-1. Sürümler sayfasından `Pano-mac.zip` ve Android APK dosyasını indir.
+1. Sürümler sayfasından `Pano-mac-<sürüm>.zip` ve Android APK dosyasını indir.
 2. **Mac:** zip'i aç, `Pano.app`'i `/Applications` klasörüne taşı. Uygulama ad-hoc imzalı
    ve noter onaylı (notarized) değil; bunun için ücretli bir Apple Developer hesabı
    gerekiyor. Bu yüzden macOS ilk açılışta izin vermez. `Pano.app`'e sağ tıkla, **Aç**'ı
@@ -49,7 +49,7 @@ Mac (Xcode komut satırı araçları gerekir):
 cd mac && ./build.sh --install     # derler, ad-hoc imzalar, /Applications'a kopyalar, açar
 ```
 
-`./build.sh` tek başına yalnızca `mac/build/Pano.app` ve `mac/build/Pano-mac.zip` üretir.
+`./build.sh` tek başına yalnızca `mac/build/Pano.app` ve `mac/build/Pano-mac-<sürüm>.zip` üretir.
 
 Android (JDK 17+ ve Android SDK gerekir; yolunu `android/local.properties` içine
 `sdk.dir=...` olarak yaz):
