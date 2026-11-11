@@ -5,28 +5,19 @@
 > replaced, every installed user must uninstall and reinstall. Back up the keystore file
 > and its passwords in at least two safe places, outside this repository.
 
-## One-time: create the Android signing key
+## The Android signing key
 
-Run this once and keep the keystore file and its passwords somewhere safe. If you lose
-the key, users cannot update the app in place. Never commit it.
+The release key lives in `~/.pano/pano-release.jks` (alias `pano`, PKCS12). Its password
+(the same for store and key) is stored in the macOS Keychain as a generic password,
+service `pano-release-keystore`, account `pano`. The key file and the Keychain password
+are useless without each other: **back them up together**, in at least two safe places
+outside this repository. Never commit either of them.
 
-```sh
-keytool -genkeypair -v -keystore ~/pano-release.jks -alias pano \
-  -keyalg RSA -keysize 4096 -validity 10000
-```
-
-Then create `android/keystore.properties` (git-ignored):
-
-```properties
-storeFile=/absolute/path/to/pano-release.jks
-storePassword=...
-keyAlias=pano
-keyPassword=...
-```
-
-Alternatively set the environment variables `PANO_KEYSTORE_FILE`, `PANO_KEYSTORE_PASSWORD`,
-`PANO_KEY_ALIAS` and `PANO_KEY_PASSWORD`. If neither is configured, `assembleRelease`
-signs with the debug key. That APK is fine for testing but must not be published.
+`scripts/release-build.sh` reads the password from the Keychain into environment variables
+(`PANO_KEYSTORE_FILE`, `PANO_KEYSTORE_PASSWORD`, `PANO_KEY_ALIAS`, `PANO_KEY_PASSWORD`),
+never prints it and never writes it to disk. Without a configured key, `assembleRelease`
+signs with the debug key; that APK is fine for testing but must not be published.
+(`android/keystore.properties`, git-ignored, is still honoured for manual Gradle builds.)
 
 ## Release steps
 
@@ -35,12 +26,11 @@ Android reads it for `versionName` and derives `versionCode = major*10000 + mino
 `mac/build.sh` stamps the same values into the app bundle.
 
 1. Bump `VERSION`. Add a section for the new version to `CHANGELOG.md`.
-2. Build the Mac app and zip: `cd mac && ./build.sh` produces
-   `mac/build/Pano-mac-<version>.zip`.
-3. Build the signed APK: `cd android && ./gradlew assembleRelease` produces
-   `android/app/build/outputs/apk/release/app-release.apk`. Check it is signed with
-   your release key: `apksigner verify --print-certs app-release.apk`.
+2. Run `scripts/release-build.sh`. It builds the signed APK and the Mac zip, copies them
+   to `dist/Pano-android-<version>.apk` and `dist/Pano-mac-<version>.zip`, prints their
+   SHA-256, and fails if the APK is signed with the debug key (`apksigner verify
+   --print-certs`). The Keychain may ask for access; allow it.
+3. Check the printed hashes and the certificate line.
 4. Commit (`chore(release): vX.Y.Z`) and tag the commit: `git tag vX.Y.Z`.
 5. Push the commit and tag, then create a GitHub release for the tag and upload
-   `Pano-mac-<version>.zip` and the release APK (for example renamed to
-   `Pano-android-<version>.apk`).
+   both files from `dist/` at <https://github.com/abdullahkaraman/pano/releases>.

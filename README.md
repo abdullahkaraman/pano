@@ -30,7 +30,8 @@ The interface (menu bar, phone screens, notifications) follows the device langua
 
 ### From a release
 
-1. Download `Pano-mac-<version>.zip` and the Android APK from the Releases page.
+1. Download `Pano-mac-<version>.zip` and `Pano-android-<version>.apk` from the
+   [releases page](https://github.com/abdullahkaraman/pano/releases).
 2. **Mac:** unzip and move `Pano.app` to `/Applications`. The app is ad-hoc signed and
    not notarized (notarization needs a paid Apple Developer account), so macOS will
    refuse the first launch. Right-click `Pano.app`, choose **Open**, then **Open** again.
@@ -49,6 +50,7 @@ cd mac && ./build.sh --install     # builds, signs ad hoc, copies to /Applicatio
 ```
 
 `./build.sh` alone only builds `mac/build/Pano.app` and `mac/build/Pano-mac-<version>.zip`.
+Maintainers: `scripts/release-build.sh` builds both signed release artifacts into `dist/`.
 
 Android (needs JDK 17+ and the Android SDK; put its path in `android/local.properties`
 as `sdk.dir=...`):

@@ -30,7 +30,8 @@ Arayüz (menü çubuğu, telefon ekranları, bildirimler) cihazın diline uyar: 
 
 ### Hazır sürümden
 
-1. Sürümler sayfasından `Pano-mac-<sürüm>.zip` ve Android APK dosyasını indir.
+1. [Sürümler sayfasından](https://github.com/abdullahkaraman/pano/releases)
+   `Pano-mac-<sürüm>.zip` ve `Pano-android-<sürüm>.apk` dosyalarını indir.
 2. **Mac:** zip'i aç, `Pano.app`'i `/Applications` klasörüne taşı. Uygulama ad-hoc imzalı
    ve noter onaylı (notarized) değil; bunun için ücretli bir Apple Developer hesabı
    gerekiyor. Bu yüzden macOS ilk açılışta izin vermez. `Pano.app`'e sağ tıkla, **Aç**'ı
@@ -50,6 +51,7 @@ cd mac && ./build.sh --install     # derler, ad-hoc imzalar, /Applications'a kop
 ```
 
 `./build.sh` tek başına yalnızca `mac/build/Pano.app` ve `mac/build/Pano-mac-<sürüm>.zip` üretir.
+Bakımcılar için: `scripts/release-build.sh` imzalı iki sürüm dosyasını da `dist/` altına üretir.
 
 Android (JDK 17+ ve Android SDK gerekir; yolunu `android/local.properties` içine
 `sdk.dir=...` olarak yaz):
