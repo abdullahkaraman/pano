@@ -8,3 +8,4 @@ mac/build/
 keystore.properties
 *.jks
 *.keystore
+dist/
