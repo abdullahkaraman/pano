@@ -31,6 +31,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.ParcelUuid
+import android.os.SystemClock
 import android.service.quicksettings.TileService
 import android.content.ComponentName
 import java.util.UUID
@@ -49,6 +50,7 @@ class BridgeService : Service() {
         val CCCD_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         private const val CHANNEL = "pano"
         private const val NOTIF_ID = 1
+        private const val BEAT_TIMEOUT_MS = 60_000L // Mac 20 sn'de bir yoklar
 
         @Volatile var instance: BridgeService? = null
             private set
@@ -56,7 +58,7 @@ class BridgeService : Service() {
         /** Açık ekranın durumu yeniden çizmesi için; ana thread'de çağrılır. */
         var onChange: (() -> Unit)? = null
 
-        val isConnected: Boolean get() = instance?.let { it.mac != null && it.subscribed } ?: false
+        val isConnected: Boolean get() = instance?.linked ?: false
 
         fun start(context: Context) {
             context.startForegroundService(Intent(context, BridgeService::class.java))
@@ -71,11 +73,25 @@ class BridgeService : Service() {
 
     private var mac: BluetoothDevice? = null
     private var subscribed = false
+    private var lastBeat = 0L // 0: bu Mac yoklama göndermiyor (eski sürüm), zaman aşımı uygulanmaz
     private val mtus = mutableMapOf<BluetoothDevice, Int>()
     private val inbox = Reassembler()
     private val outQueue = ArrayDeque<ByteArray>()
     private var sending = false
     private var retries = 0
+
+    // Telefon uyurken zamanlayıcı gecikir; süre her okumada yeniden hesaplanır.
+    private val silent get() = lastBeat != 0L && SystemClock.elapsedRealtime() - lastBeat >= BEAT_TIMEOUT_MS
+    private val linked get() = mac != null && subscribed && !silent
+
+    /** Link açık görünse de Mac susmuşsa bağlantıyı bırakır, yeniden bulunabilir olur. */
+    private val dropIfSilent = Runnable {
+        if (!silent) return@Runnable
+        mac?.let { server?.cancelConnection(it) }
+        resetLink()
+        startAdvertising()
+        refresh()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -108,7 +124,7 @@ class BridgeService : Service() {
     /** Kuyruğa alındıysa null, alınmadıysa kullanıcıya gösterilecek sebebin string kaynak kimliği döner. */
     fun send(text: String): Int? {
         val device = mac
-        if (device == null || !subscribed) return R.string.mac_not_connected
+        if (device == null || !linked) return R.string.mac_not_connected
         val chunks = frame(text, (mtus[device] ?: 23) - 3) ?: return R.string.text_too_long
         outQueue.addAll(chunks)
         pump()
@@ -178,6 +194,8 @@ class BridgeService : Service() {
         inbox.reset()
         outQueue.clear()
         sending = false
+        lastBeat = 0L
+        main.removeCallbacks(dropIfSilent)
     }
 
     private fun startAdvertising() {
@@ -250,15 +268,22 @@ class BridgeService : Service() {
             device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic,
             preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray,
         ) {
-            val ok = characteristic.uuid == TO_PHONE_UUID && !preparedWrite && offset == 0
-            if (responseNeeded) {
-                server?.sendResponse(
-                    device, requestId,
-                    if (ok) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED,
-                    0, null,
-                )
+            main.post {
+                // Abone olmayan yazarsa reddedilir: Mac bağlı olmadığını anlar, yeniden abone olur.
+                val ok = characteristic.uuid == TO_PHONE_UUID && !preparedWrite && offset == 0 &&
+                    device == mac && subscribed
+                if (responseNeeded) {
+                    server?.sendResponse(
+                        device, requestId,
+                        if (ok) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED,
+                        0, null,
+                    )
+                }
+                if (ok) {
+                    if (value.isEmpty() || lastBeat != 0L) beat()
+                    inbox.feed(value).forEach(::toClipboard)
+                }
             }
-            if (ok) main.post { if (device == mac) inbox.feed(value).forEach(::toClipboard) }
         }
 
         override fun onDescriptorWriteRequest(
@@ -268,13 +293,14 @@ class BridgeService : Service() {
             if (responseNeeded) server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null)
             if (descriptor.uuid == CCCD_UUID) main.post {
                 val enable = value.contentEquals(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                if (enable && device != mac) {
+                if (enable) {
                     resetLink()
                     mac = device
                     subscribed = true
                     stopAdvertising()
-                } else if (!enable && device == mac) {
-                    subscribed = false
+                } else if (device == mac) {
+                    resetLink()
+                    startAdvertising()
                 }
                 refresh()
             }
@@ -295,6 +321,12 @@ class BridgeService : Service() {
                 pump()
             }
         }
+    }
+
+    private fun beat() {
+        lastBeat = SystemClock.elapsedRealtime()
+        main.removeCallbacks(dropIfSilent)
+        main.postDelayed(dropIfSilent, BEAT_TIMEOUT_MS)
     }
 
     private fun toClipboard(text: String) {

@@ -5,6 +5,7 @@ let serviceUUID = CBUUID(string: "6E1F0001-5A3C-4B8E-9D2A-7C1B0E9F4A10")
 let toPhoneUUID = CBUUID(string: "6E1F0002-5A3C-4B8E-9D2A-7C1B0E9F4A10")
 let toMacUUID = CBUUID(string: "6E1F0003-5A3C-4B8E-9D2A-7C1B0E9F4A10")
 let maxBytes = 256 * 1024
+let beatInterval: TimeInterval = 20
 
 /// Telefonu servis UUID'siyle bulur, bağlanır, koparsa yeniden arar. Bütün olaylar ana kuyrukta.
 final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
@@ -18,10 +19,12 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private var inbox = Reassembler()
     private var outQueue: [Data] = []
     private var writing = false
+    private let phoneKey = "phoneID"
 
     override init() {
         super.init()
         central = CBCentralManager(delegate: self, queue: .main)
+        Timer.scheduledTimer(withTimeInterval: beatInterval, repeats: true) { [weak self] _ in self?.beat() }
     }
 
     /// Kuyruğa alındıysa nil, alınmadıysa sebep döner.
@@ -41,12 +44,39 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         p.writeValue(next, for: ch, type: .withResponse)
     }
 
+    /// Boş yazma: telefon Mac'in hâlâ burada olduğunu, Mac de telefonun yanıt verdiğini görür.
+    private func beat() {
+        guard ready, outQueue.isEmpty else { return }
+        outQueue.append(Data())
+        pump()
+    }
+
     private func report(_ text: String, connected: Bool = false) { onState?(text, connected) }
 
-    private func scan() {
+    /// `adopt`: bilinen telefona reklam beklemeden de bağlan. Uyku sonrası sistem bağlantısı
+    /// açık kalabilir; telefon o zaman kendini bağlı sayar, reklam yapmaz ve taramada görünmez.
+    private func scan(adopt: Bool) {
         guard central.state == .poweredOn else { return }
         report(NSLocalizedString("status.searching", comment: ""))
         central.scanForPeripherals(withServices: [serviceUUID])
+        if adopt, let id = UserDefaults.standard.string(forKey: phoneKey).flatMap(UUID.init(uuidString:)),
+           let known = central.retrievePeripherals(withIdentifiers: [id]).first {
+            attach(known)
+        }
+    }
+
+    private func attach(_ p: CBPeripheral) {
+        peripheral = p
+        p.delegate = self
+        central.connect(p)
+    }
+
+    /// Bağlantı açıkken servisi baştan kurar (telefonda servis değişti ya da yazma reddedildi).
+    private func relink(_ p: CBPeripheral) {
+        guard p == peripheral, p.state == .connected else { return }
+        reset()
+        report(NSLocalizedString("status.connecting", comment: ""))
+        p.discoverServices([serviceUUID])
     }
 
     private func reset() {
@@ -60,9 +90,10 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     // MARK: Central
 
     func centralManagerDidUpdateState(_ c: CBCentralManager) {
+        if c.state != .poweredOn { peripheral = nil; reset() }
         switch c.state {
-        case .poweredOn: scan()
-        case .poweredOff: reset(); report(NSLocalizedString("status.bluetooth_off", comment: ""))
+        case .poweredOn: scan(adopt: true)
+        case .poweredOff: report(NSLocalizedString("status.bluetooth_off", comment: ""))
         case .unauthorized: report(NSLocalizedString("status.bluetooth_unauthorized", comment: ""))
         default: report(NSLocalizedString("status.bluetooth_unavailable", comment: ""))
         }
@@ -70,31 +101,39 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral,
                         advertisementData: [String: Any], rssi: NSNumber) {
-        guard peripheral == nil || peripheral?.state == .disconnected else { return }
-        c.stopScan()
-        peripheral = p
-        p.delegate = self
+        if let current = peripheral, current.state != .disconnected {
+            guard current.state == .connecting, current.identifier != p.identifier else { return }
+            c.cancelPeripheralConnection(current) // bilinen telefon yok, başkası bulundu
+        }
         report(NSLocalizedString("status.connecting", comment: ""))
-        c.connect(p)
+        attach(p)
     }
 
     func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
+        c.stopScan()
         p.discoverServices([serviceUUID])
     }
 
     func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
+        guard p == peripheral else { return }
         peripheral = nil
         reset()
-        scan()
+        scan(adopt: false)
     }
 
     func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
+        guard p == peripheral else { return }
         peripheral = nil
         reset()
-        scan()
+        // Hata yoksa biz kestik (servis yok, eşleşme başarısız): hemen yeniden bağlanıp dönmeyelim.
+        scan(adopt: error != nil)
     }
 
     // MARK: Peripheral
+
+    func peripheral(_ p: CBPeripheral, didModifyServices invalidated: [CBService]) {
+        if invalidated.contains(where: { $0.uuid == serviceUUID }) { relink(p) }
+    }
 
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
         guard let s = p.services?.first(where: { $0.uuid == serviceUUID }) else {
@@ -121,6 +160,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
             return
         }
         ready = ch.isNotifying
+        if ready { UserDefaults.standard.set(p.identifier.uuidString, forKey: phoneKey) }
         report(ready ? NSLocalizedString("status.connected", comment: "") : NSLocalizedString("status.link_not_ready", comment: ""), connected: ready)
         pump()
     }
@@ -131,8 +171,9 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     func peripheral(_ p: CBPeripheral, didWriteValueFor ch: CBCharacteristic, error: Error?) {
+        if error != nil { relink(p); return }
         writing = false
-        if error != nil { outQueue.removeAll() } else if !outQueue.isEmpty { outQueue.removeFirst() }
+        if !outQueue.isEmpty { outQueue.removeFirst() }
         pump()
     }
 }

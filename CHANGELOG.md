@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Connection shown as alive after it was lost. The Mac reconnects after sleep even when the
+  phone is not advertising, notices when the phone's service restarts, and checks the link
+  every 20 seconds; the phone drops a Mac that has been silent for 60 seconds.
+
 ## [0.1.0] - 2026-11-11
 
 First public release.
