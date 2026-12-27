@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-27
+
+### Added
+- Files also go over a VPN that both devices are on, such as Tailscale, when they do not share
+  a Wi-Fi. Wi-Fi is still tried first. Bluetooth range is still needed to start a transfer.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
