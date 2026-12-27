@@ -6,7 +6,8 @@ final class DropZone {
     private let panel: NSPanel
     private let drag = NSPasteboard(name: .drag)
     private var seen: Int
-    private var monitors: [Any?] = []
+    private var monitor: Any?
+    private var watch: Timer?
 
     init(canSend: @escaping () -> Bool, onDrop: @escaping ([URL]) -> Void) {
         self.canSend = canSend
@@ -20,33 +21,36 @@ final class DropZone {
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         view.onDrop = onDrop
-        monitors = [
-            NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in self?.dragged() },
-            NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { [weak self] _ in self?.released() },
-        ]
+        monitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in self?.dragged() }
     }
-
-    deinit { monitors.compactMap { $0 }.forEach(NSEvent.removeMonitor) }
 
     /// Sürükleme panosu eski içeriği saklar; yeni bir sürükleme yalnız sayacın değişmesinden anlaşılır.
     private func dragged() {
         guard drag.changeCount != seen else { return }
         seen = drag.changeCount
-        guard drag.types?.contains(.fileURL) == true, canSend() else { return }
+        guard drag.types?.contains(.fileURL) == true, canSend() else { hide(); return }
         let mouse = NSEvent.mouseLocation
         guard let area = (NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? .main)?.visibleFrame else { return }
         panel.setFrameOrigin(NSPoint(x: area.midX - panel.frame.width / 2, y: area.maxY - panel.frame.height - 12))
         panel.orderFrontRegardless()
+        hideAfterRelease()
     }
 
-    private func released() {
-        seen = drag.changeCount
-        // Bırakma olayı fareden sonra gelir; pencere hemen kapanırsa dosya kaybolur.
-        let shown = seen
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            guard let self, self.seen == shown else { return } // yeni sürükleme başladı
-            self.panel.orderOut(nil)
+    /// Fare bırakma olayı kutunun üstünde ya da Esc sonrası gelmeyebilir; düğme durumu yoklanır.
+    /// Bırakılan dosya fareden biraz sonra ulaşır, kutu bu yüzden ikinci boş yoklamada kapanır.
+    private func hideAfterRelease() {
+        watch?.invalidate()
+        var idle = 0
+        watch = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in
+            idle = NSEvent.pressedMouseButtons & 1 == 0 ? idle + 1 : 0
+            if idle == 2 { self?.hide() }
         }
+    }
+
+    private func hide() {
+        watch?.invalidate()
+        watch = nil
+        panel.orderOut(nil)
     }
 }
 
@@ -90,12 +94,9 @@ private final class DropView: NSVisualEffectView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         highlight(false)
-        let files = droppedFiles(sender)
+        let files = sender.draggingPasteboard.readObjects(
+            forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
         onDrop?(files)
         return !files.isEmpty
     }
-}
-
-func droppedFiles(_ info: NSDraggingInfo) -> [URL] {
-    info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
 }

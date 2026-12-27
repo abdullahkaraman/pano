@@ -2,7 +2,7 @@ import AppKit
 import ServiceManagement
 
 /// Menü çubuğu uygulaması: panoyu izler, telefona gönderir; telefondan geleni panoya yazar.
-final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDraggingDestination {
+final class App: NSObject, NSApplicationDelegate {
     private let bridge = Bridge()
     private lazy var transfers = Transfers(bridge: bridge)
     private lazy var notifier = Notifier()
@@ -36,10 +36,6 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDraggingDe
         menu.addItem(NSMenuItem(title: NSLocalizedString("menu.quit", comment: ""), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
         refreshChecks()
-
-        // Pencere, sürükleme olaylarını delegesine iletir; düğmenin menü tıklaması etkilenmez.
-        item.button?.window?.registerForDraggedTypes([.fileURL])
-        item.button?.window?.delegate = self
 
         bridge.onState = { [weak self] text, connected in
             self?.state = (text, connected)
@@ -111,16 +107,6 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDraggingDe
         panel.begin { [weak self] response in
             if response == .OK { self?.transfers.send(panel.urls) }
         }
-    }
-
-    func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        droppedFiles(sender).isEmpty ? [] : .copy
-    }
-
-    func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        let files = droppedFiles(sender)
-        transfers.send(files)
-        return !files.isEmpty
     }
 
     private func setIcon(connected: Bool) {
