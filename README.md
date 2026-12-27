@@ -2,8 +2,9 @@
 
 [Türkçe README](README.tr.md)
 
-Pano shares clipboard text between a Mac and an Android phone over Bluetooth Low Energy.
-There is no network, no server and no account. Nothing leaves the two devices.
+Pano shares clipboard text between a Mac and an Android phone over Bluetooth Low Energy, and
+files over your local Wi-Fi. There is no server and no account. Data goes only between the
+two devices.
 
 The interface (menu bar, phone screens, notifications) follows the device language: English or Turkish.
 
@@ -14,11 +15,16 @@ The interface (menu bar, phone screens, notifications) follows the device langua
   the phone cannot notice a copy by itself. You send it with one tap: the **Pano** Quick
   Settings tile, the **Send to Mac** button in the notification, or **Send to Mac** in
   the share menu.
+- **Files, both ways.** On the Mac, start dragging files and drop them on the box that
+  appears at the top of the screen, or choose **Send file…** in the menu. On the phone, share one or more files and choose **Send to Mac**.
+  Received files are saved to Downloads, without a prompt on the receiving side.
 
 ## What it does not do
 
-- Only plain text, up to 256 KiB. No images, files or rich text.
-- Range is about 10 m (Bluetooth LE).
+- Clipboard sharing is plain text only, up to 256 KiB. No copied images or rich text.
+- Files need both devices on the same Wi-Fi (or the Mac on the phone's hotspot). No folders,
+  no resuming an interrupted transfer.
+- Range is about 10 m (Bluetooth LE), also for starting a file transfer.
 - No clipboard history. Only Mac and Android are supported (no iPhone or Windows).
 
 ## Requirements
@@ -72,7 +78,9 @@ Or install `android/app/build/outputs/apk/debug/app-debug.apk` by hand.
    characteristics require encryption.
 4. **Quick Settings tile:** swipe down twice, tap the edit (pencil) button, and drag the
    **Pano** tile into the active area.
-5. **Share menu:** in any app, share text and choose **Send to Mac**.
+5. **Share menu:** in any app, share text or files and choose **Send to Mac**.
+6. **First file:** macOS may ask to allow local network access, the Downloads folder and
+   notifications. Allow them, and send the file again if the first try failed meanwhile.
 
 ### Battery restriction
 
@@ -83,15 +91,21 @@ not in "Sleeping apps" or "Deep sleeping apps"; add it to "Never sleeping apps".
 
 ## Privacy
 
-- Data goes directly between the Mac and the phone over Bluetooth. Pano requests no internet
-  permission.
+- There is no server. Clipboard text goes directly between the Mac and the phone over
+  Bluetooth.
+- File bytes stay on the local network and are encrypted (AES-256-GCM) with a new key for each
+  file. The key travels over the encrypted Bluetooth link.
+- The Android app requests the internet permission because Android requires it for any network
+  connection, including one to a Mac on the same Wi-Fi. Pano connects to nothing else.
 - On the Mac, clipboard content that password managers mark as concealed, transient or
   auto-generated is never sent.
-- The link is encrypted by Bluetooth bonding (LE Secure Connections).
+- The Bluetooth link is encrypted by bonding (LE Secure Connections).
 
 ## Known limits
 
-- Text only, at most 256 KiB.
+- Clipboard text is at most 256 KiB.
+- Guest or office Wi-Fi networks that isolate devices from each other, and some VPNs, block
+  file transfers.
 - The Mac app is not notarized; see Install above.
 - Samsung and other vendors' battery management can stop the service.
 - Some keyboards (for example SwiftKey) keep their own clipboard list and may still
@@ -108,6 +122,9 @@ not in "Sleeping apps" or "Deep sleeping apps"; add it to "Never sleeping apps".
   so macOS treats every rebuild as a new app. Allow it again.
 - **Phone does not receive text:** check that the battery restriction is removed and the
   Pano notification is present.
+- **Files do not go through:** check that both devices are on the same Wi-Fi, that both run
+  the same Pano version, and that Pano is allowed under **System Settings > Privacy &
+  Security > Local Network** on the Mac (macOS 15 or later).
 
 ## Protocol
 

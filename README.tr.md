@@ -2,8 +2,8 @@
 
 [English README](README.md)
 
-Pano, bir Mac ile bir Android telefon arasında pano metnini Bluetooth Low Energy
-üzerinden paylaşır. Ağ, sunucu ve hesap yok. Hiçbir şey iki cihazın dışına çıkmaz.
+Pano, bir Mac ile bir Android telefon arasında pano metnini Bluetooth Low Energy, dosyaları
+yerel Wi-Fi üzerinden paylaşır. Sunucu ve hesap yok. Veri yalnızca iki cihaz arasında gider.
 
 Arayüz (menü çubuğu, telefon ekranları, bildirimler) cihazın diline uyar: İngilizce ya da Türkçe.
 
@@ -14,11 +14,17 @@ Arayüz (menü çubuğu, telefon ekranları, bildirimler) cihazın diline uyar: 
   izin vermez; bu yüzden telefon kopyaladığını kendiliğinden fark edemez. Göndermek için
   bir kez dokunursun: hızlı ayarlardaki **Pano** kutucuğu, bildirimdeki **Mac'e gönder**
   düğmesi ya da paylaş menüsündeki **Mac'e gönder**.
+- **Dosya, iki yönde.** Mac'te dosyayı sürüklemeye başla, ekranın üstünde çıkan kutuya bırak ya da menüden
+  **Dosya gönder…**'i seç. Telefonda bir ya da daha çok dosyayı paylaş, **Mac'e gönder**'i
+  seç. Gelen dosya İndirilenler'e kaydedilir; alan tarafta onay sorulmaz.
 
 ## Ne yapmaz
 
-- Yalnızca düz metin, en fazla 256 KiB. Görsel, dosya ya da biçimli metin yok.
-- Menzil yaklaşık 10 m (Bluetooth LE).
+- Pano paylaşımı yalnızca düz metindir, en fazla 256 KiB. Kopyalanan görsel ya da biçimli
+  metin gitmez.
+- Dosya için iki cihaz aynı Wi-Fi ağında olmalı (ya da Mac telefonun erişim noktasına bağlı).
+  Klasör gönderilmez, yarım kalan aktarım kaldığı yerden sürmez.
+- Menzil yaklaşık 10 m (Bluetooth LE); dosya aktarımını başlatmak için de geçerli.
 - Pano geçmişi tutmaz. Yalnızca Mac ve Android desteklenir (iPhone ve Windows yok).
 
 ## Gereksinimler
@@ -73,7 +79,9 @@ Ya da `android/app/build/outputs/apk/debug/app-debug.apk` dosyasını elle kur.
    olduğu için kendiliğinden tetiklenir.
 4. **Hızlı ayarlar kutucuğu:** bildirim panelini iki kez aşağı çek, düzenle (kalem)
    düğmesine dokun, **Pano** kutucuğunu üstteki alana sürükle.
-5. **Paylaş menüsü:** herhangi bir uygulamada metni paylaş, **Mac'e gönder**'i seç.
+5. **Paylaş menüsü:** herhangi bir uygulamada metni ya da dosyayı paylaş, **Mac'e gönder**'i seç.
+6. **İlk dosya:** macOS yerel ağ, İndirilenler klasörü ve bildirim izni isteyebilir. İzin ver;
+   bu sırada ilk deneme başarısız olduysa dosyayı yeniden gönder.
 
 ### Pil kısıtlaması
 
@@ -85,14 +93,20 @@ uygulamalar" listesine ekle.
 
 ## Gizlilik
 
-- Veri Mac ile telefon arasında doğrudan Bluetooth üzerinden gider. Pano internet izni istemez.
+- Sunucu yok. Pano metni Mac ile telefon arasında doğrudan Bluetooth üzerinden gider.
+- Dosya baytları yerel ağda kalır ve her dosya için yeni bir anahtarla (AES-256-GCM)
+  şifrelenir. Anahtar şifreli Bluetooth bağlantısından gider.
+- Android uygulaması internet izni ister, çünkü Android aynı Wi-Fi'daki Mac'e bağlantı dahil
+  her ağ bağlantısı için bu izni şart koşar. Pano başka hiçbir yere bağlanmaz.
 - Mac'te, parola yöneticilerinin gizli, geçici ya da otomatik üretilmiş diye işaretlediği
   pano içeriği hiçbir zaman gönderilmez.
-- Bağlantı Bluetooth eşleşmesiyle (LE Secure Connections) şifrelenir.
+- Bluetooth bağlantısı eşleşmeyle (LE Secure Connections) şifrelenir.
 
 ## Bilinen sınırlar
 
-- Yalnızca metin, en fazla 256 KiB.
+- Pano metni en fazla 256 KiB.
+- Cihazları birbirinden yalıtan misafir ya da ofis Wi-Fi ağları ve bazı VPN'ler dosya
+  aktarımını engeller.
 - Mac uygulaması noter onaylı değil; yukarıdaki Kurulum bölümüne bak.
 - Samsung ve diğer üreticilerin pil yönetimi hizmeti durdurabilir.
 - Bazı klavyeler (örneğin SwiftKey) kendi pano listesini tutar ve orada eski bir öğeyi
@@ -109,6 +123,9 @@ uygulamalar" listesine ekle.
   olduğu için macOS her derlemeyi yeni bir uygulama sayar. İzni yeniden ver.
 - **Telefon metin almıyor:** pil kısıtlamasının kaldırıldığını ve Pano bildiriminin
   göründüğünü kontrol et.
+- **Dosya gitmiyor:** iki cihazın aynı Wi-Fi ağında olduğunu, ikisinde de aynı Pano sürümünün
+  çalıştığını ve Mac'te **Sistem Ayarları > Gizlilik ve Güvenlik > Yerel Ağ** bölümünde
+  Pano'ya izin verildiğini kontrol et (macOS 15 veya üstü).
 
 ## Protokol
 

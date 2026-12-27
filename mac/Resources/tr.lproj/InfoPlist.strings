@@ -1,1 +1,2 @@
 "NSBluetoothAlwaysUsageDescription" = "Pano, kopyaladığın metni Bluetooth üzerinden telefonunla paylaşır.";
+"NSLocalNetworkUsageDescription" = "Pano, dosyaları Wi-Fi ağın üzerinden doğrudan telefonunla paylaşır.";

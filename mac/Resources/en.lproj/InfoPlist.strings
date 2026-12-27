@@ -1,1 +1,2 @@
 "NSBluetoothAlwaysUsageDescription" = "Pano shares text you copy with your phone over Bluetooth.";
+"NSLocalNetworkUsageDescription" = "Pano sends and receives files directly with your phone over your Wi-Fi.";

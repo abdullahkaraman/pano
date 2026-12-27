@@ -35,6 +35,8 @@ import android.os.SystemClock
 import android.service.quicksettings.TileService
 import android.content.ComponentName
 import java.util.UUID
+import org.json.JSONException
+import org.json.JSONObject
 
 /**
  * Ön plan hizmeti: BLE GATT sunucusu + reklam. Mac bağlanınca reklam durur (pil),
@@ -47,6 +49,7 @@ class BridgeService : Service() {
         val SERVICE_UUID: UUID = UUID.fromString("6e1f0001-5a3c-4b8e-9d2a-7c1b0e9f4a10")
         val TO_PHONE_UUID: UUID = UUID.fromString("6e1f0002-5a3c-4b8e-9d2a-7c1b0e9f4a10")
         val TO_MAC_UUID: UUID = UUID.fromString("6e1f0003-5a3c-4b8e-9d2a-7c1b0e9f4a10")
+        val FILES_UUID: UUID = UUID.fromString("6e1f0004-5a3c-4b8e-9d2a-7c1b0e9f4a10")
         val CCCD_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         private const val CHANNEL = "pano"
         private const val NOTIF_ID = 1
@@ -73,6 +76,8 @@ class BridgeService : Service() {
 
     private var mac: BluetoothDevice? = null
     private var subscribed = false
+    private var macFiles = false // Mac "hello" dedi: kontrol çerçevelerini anlıyor
+    private lateinit var transfers: Transfers
     private var lastBeat = 0L // 0: bu Mac yoklama göndermiyor (eski sürüm), zaman aşımı uygulanmaz
     private val mtus = mutableMapOf<BluetoothDevice, Int>()
     private val inbox = Reassembler()
@@ -102,6 +107,7 @@ class BridgeService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_MIN)
         )
+        transfers = Transfers(this, ::sendControl)
         registerReceiver(btState, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
     }
 
@@ -113,6 +119,7 @@ class BridgeService : Service() {
 
     override fun onDestroy() {
         unregisterReceiver(btState)
+        transfers.stop()
         tearDown()
         instance = null
         onChange?.invoke()
@@ -129,6 +136,41 @@ class BridgeService : Service() {
         outQueue.addAll(chunks)
         pump()
         return null
+    }
+
+    /** `send` gibi sebep döner; dosyalar her durumda burada devralınır ve kapatılır. */
+    fun sendFiles(files: List<OutFile>): Int? {
+        val reason = when {
+            !linked -> R.string.mac_not_connected
+            !macFiles -> R.string.mac_too_old
+            Transfers.lanHosts().isEmpty() -> R.string.no_wifi
+            else -> null
+        }
+        if (reason != null) files.forEach { it.fd.close() } else transfers.send(files)
+        return reason
+    }
+
+    private fun sendControl(message: JSONObject): Boolean {
+        val device = mac
+        if (device == null || !linked || !macFiles) return false
+        val chunks = frame(message.toString(), (mtus[device] ?: 23) - 3, control = true) ?: return false
+        outQueue.addAll(chunks)
+        pump()
+        return true
+    }
+
+    private fun onMessage(message: Message) {
+        when (message) {
+            is Message.Text -> toClipboard(message.text)
+            is Message.Control -> {
+                val json = try { JSONObject(message.json) } catch (_: JSONException) { return }
+                when (json.optString("t")) {
+                    "hello" -> macFiles = true
+                    "offer" -> transfers.onOffer(json)
+                    "fail" -> transfers.onFail(json)
+                }
+            }
+        }
     }
 
     private fun pump() {
@@ -173,6 +215,13 @@ class BridgeService : Service() {
             )
         )
         service.addCharacteristic(notify)
+        service.addCharacteristic(
+            BluetoothGattCharacteristic(
+                FILES_UUID,
+                BluetoothGattCharacteristic.PROPERTY_READ,
+                BluetoothGattCharacteristic.PERMISSION_READ_ENCRYPTED,
+            )
+        )
         toMac = notify
         server = s
         s.addService(service) // reklam onServiceAdded'da başlar
@@ -191,6 +240,7 @@ class BridgeService : Service() {
     private fun resetLink() {
         mac = null
         subscribed = false
+        macFiles = false
         inbox.reset()
         outQueue.clear()
         sending = false
@@ -264,6 +314,17 @@ class BridgeService : Service() {
             main.post { mtus[device] = newMtu }
         }
 
+        override fun onCharacteristicReadRequest(
+            device: BluetoothDevice, requestId: Int, offset: Int, characteristic: BluetoothGattCharacteristic,
+        ) {
+            val ok = characteristic.uuid == FILES_UUID && offset <= 1
+            server?.sendResponse(
+                device, requestId,
+                if (ok) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_READ_NOT_PERMITTED,
+                offset, if (ok) byteArrayOf(1).copyOfRange(offset, 1) else null,
+            )
+        }
+
         override fun onCharacteristicWriteRequest(
             device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic,
             preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray,
@@ -281,7 +342,7 @@ class BridgeService : Service() {
                 }
                 if (ok) {
                     if (value.isEmpty() || lastBeat != 0L) beat()
-                    inbox.feed(value).forEach(::toClipboard)
+                    inbox.feed(value).forEach(::onMessage)
                 }
             }
         }

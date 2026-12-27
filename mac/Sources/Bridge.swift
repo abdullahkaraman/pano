@@ -4,18 +4,20 @@ import Foundation
 let serviceUUID = CBUUID(string: "6E1F0001-5A3C-4B8E-9D2A-7C1B0E9F4A10")
 let toPhoneUUID = CBUUID(string: "6E1F0002-5A3C-4B8E-9D2A-7C1B0E9F4A10")
 let toMacUUID = CBUUID(string: "6E1F0003-5A3C-4B8E-9D2A-7C1B0E9F4A10")
-let maxBytes = 256 * 1024
+let filesUUID = CBUUID(string: "6E1F0004-5A3C-4B8E-9D2A-7C1B0E9F4A10")
 let beatInterval: TimeInterval = 20
 
 /// Telefonu servis UUID'siyle bulur, bağlanır, koparsa yeniden arar. Bütün olaylar ana kuyrukta.
 final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     var onState: ((String, Bool) -> Void)?
     var onReceive: ((String) -> Void)?
+    var onControl: (([String: Any]) -> Void)?
 
     private var central: CBCentralManager!
     private var peripheral: CBPeripheral?
     private var toPhone: CBCharacteristic?
     private var ready = false
+    private var phoneFiles = false // telefon dosya aktarımını destekliyor
     private var inbox = Reassembler()
     private var outQueue: [Data] = []
     private var writing = false
@@ -30,9 +32,29 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     /// Kuyruğa alındıysa nil, alınmadıysa sebep döner.
     @discardableResult
     func send(_ text: String) -> String? {
+        enqueue(text, control: false)
+    }
+
+    /// Dosya gönderilemiyorsa sebebi.
+    var fileBlocker: String? {
+        if !ready { return NSLocalizedString("send.phone_not_connected", comment: "") }
+        return phoneFiles ? nil : NSLocalizedString("file.phone_too_old", comment: "")
+    }
+
+    /// Yalnız desteklediği bilinen telefona gider; `send` gibi sebep döner.
+    @discardableResult
+    func sendControl(_ message: [String: Any]) -> String? {
+        if let reason = fileBlocker { return reason }
+        guard let json = try? JSONSerialization.data(withJSONObject: message) else {
+            return NSLocalizedString("file.failed", comment: "")
+        }
+        return enqueue(String(decoding: json, as: UTF8.self), control: true)
+    }
+
+    private func enqueue(_ text: String, control: Bool) -> String? {
         guard ready, let p = peripheral else { return NSLocalizedString("send.phone_not_connected", comment: "") }
         let size = max(20, p.maximumWriteValueLength(for: .withoutResponse))
-        guard let chunks = frame(text, chunkSize: size) else { return NSLocalizedString("send.text_too_long", comment: "") }
+        guard let chunks = frame(text, chunkSize: size, control: control) else { return NSLocalizedString("send.text_too_long", comment: "") }
         outQueue.append(contentsOf: chunks)
         pump()
         return nil
@@ -82,6 +104,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private func reset() {
         toPhone = nil
         ready = false
+        phoneFiles = false
         inbox.reset()
         outQueue.removeAll()
         writing = false
@@ -139,7 +162,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         guard let s = p.services?.first(where: { $0.uuid == serviceUUID }) else {
             central.cancelPeripheralConnection(p); return
         }
-        p.discoverCharacteristics([toPhoneUUID, toMacUUID], for: s)
+        p.discoverCharacteristics([toPhoneUUID, toMacUUID, filesUUID], for: s)
     }
 
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor s: CBService, error: Error?) {
@@ -149,6 +172,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
             central.cancelPeripheralConnection(p); return
         }
         toPhone = w
+        phoneFiles = chars.contains { $0.uuid == filesUUID } // eski telefonda yok, metin yine çalışır
         // Şifreli CCCD: ilk seferde macOS ve Android eşleşme onayı ister.
         p.setNotifyValue(true, for: n)
     }
@@ -162,12 +186,21 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         ready = ch.isNotifying
         if ready { UserDefaults.standard.set(p.identifier.uuidString, forKey: phoneKey) }
         report(ready ? NSLocalizedString("status.connected", comment: "") : NSLocalizedString("status.link_not_ready", comment: ""), connected: ready)
+        if phoneFiles { sendControl(["t": "hello"]) }
         pump()
     }
 
     func peripheral(_ p: CBPeripheral, didUpdateValueFor ch: CBCharacteristic, error: Error?) {
         guard error == nil, ch.uuid == toMacUUID, let value = ch.value else { return }
-        inbox.feed(value).forEach { onReceive?($0) }
+        for message in inbox.feed(value) {
+            switch message {
+            case .text(let text):
+                onReceive?(text)
+            case .control(let json):
+                guard let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { continue }
+                onControl?(object)
+            }
+        }
     }
 
     func peripheral(_ p: CBPeripheral, didWriteValueFor ch: CBCharacteristic, error: Error?) {
@@ -175,38 +208,5 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         writing = false
         if !outQueue.isEmpty { outQueue.removeFirst() }
         pump()
-    }
-}
-
-// MARK: Çerçeve (PROTOCOL.md)
-
-func frame(_ text: String, chunkSize: Int) -> [Data]? {
-    let payload = Data(text.utf8)
-    guard payload.count <= maxBytes else { return nil }
-    var all = Data()
-    withUnsafeBytes(of: UInt32(payload.count).bigEndian) { all.append(contentsOf: $0) }
-    all.append(payload)
-    return stride(from: 0, to: all.count, by: chunkSize).map {
-        all.subdata(in: $0..<min($0 + chunkSize, all.count))
-    }
-}
-
-struct Reassembler {
-    private var buf = Data()
-
-    mutating func reset() { buf.removeAll() }
-
-    mutating func feed(_ chunk: Data) -> [String] {
-        buf.append(chunk)
-        var out: [String] = []
-        while buf.count >= 4 {
-            let len = buf.prefix(4).reduce(0) { $0 << 8 | Int($1) }
-            guard len <= maxBytes else { buf.removeAll(); break }
-            guard buf.count >= 4 + len else { break }
-            let body = buf.dropFirst(4).prefix(len)
-            out.append(String(decoding: body, as: UTF8.self))
-            buf = Data(buf.dropFirst(4 + len))
-        }
-        return out
     }
 }

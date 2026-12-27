@@ -2,8 +2,13 @@ import AppKit
 import ServiceManagement
 
 /// Menü çubuğu uygulaması: panoyu izler, telefona gönderir; telefondan geleni panoya yazar.
-final class App: NSObject, NSApplicationDelegate {
+final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSDraggingDestination {
     private let bridge = Bridge()
+    private lazy var transfers = Transfers(bridge: bridge)
+    private lazy var notifier = Notifier()
+    private var state = (text: NSLocalizedString("starting", comment: ""), connected: false)
+    private var dropZone: DropZone?
+    private var progress: Int? // aktarım yoksa nil, boyut bilinmiyorsa -1
     private let pasteboard = NSPasteboard.general
     private var lastChange = NSPasteboard.general.changeCount
     private var item: NSStatusItem!
@@ -25,17 +30,38 @@ final class App: NSObject, NSApplicationDelegate {
         menu.addItem(stateItem)
         menu.addItem(.separator())
         let sendNow = NSMenuItem(title: NSLocalizedString("menu.send_now", comment: ""), action: #selector(sendNow), keyEquivalent: "")
-        for i in [sendNow, autoItem, loginItem] { i.target = self; menu.addItem(i) }
+        let sendFile = NSMenuItem(title: NSLocalizedString("menu.send_file", comment: ""), action: #selector(chooseFiles), keyEquivalent: "")
+        for i in [sendNow, sendFile, autoItem, loginItem] { i.target = self; menu.addItem(i) }
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: NSLocalizedString("menu.quit", comment: ""), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
         refreshChecks()
 
+        // Pencere, sürükleme olaylarını delegesine iletir; düğmenin menü tıklaması etkilenmez.
+        item.button?.window?.registerForDraggedTypes([.fileURL])
+        item.button?.window?.delegate = self
+
         bridge.onState = { [weak self] text, connected in
-            self?.stateItem.title = text
-            self?.setIcon(connected: connected)
+            self?.state = (text, connected)
+            self?.render()
         }
         bridge.onReceive = { [weak self] text in self?.receive(text) }
+        transfers.onProgress = { [weak self] percent in
+            self?.progress = percent
+            self?.render()
+        }
+        transfers.onSent = { [weak self] name in
+            self?.notifier.show(name, NSLocalizedString("file.sent", comment: ""))
+        }
+        transfers.onReceived = { [weak self] url in
+            self?.notifier.show(url.lastPathComponent, NSLocalizedString("file.received", comment: ""), file: url)
+        }
+        transfers.onError = { [weak self] name, reason in
+            self?.notifier.show(name, reason, denied: { self?.stateItem.title = reason })
+        }
+        dropZone = DropZone(canSend: { [weak self] in self?.bridge.fileBlocker == nil },
+                            onDrop: { [weak self] in self?.transfers.send($0) })
+        _ = notifier // bildirime tıklanarak açılınca da delege hazır olsun
 
         Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
     }
@@ -63,6 +89,38 @@ final class App: NSObject, NSApplicationDelegate {
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
         lastChange = pasteboard.changeCount // telefona geri yankılanmasın
+    }
+
+    /// Aktarım sürerken yüzde, bitince gerçek bağlantı durumu.
+    private func render() {
+        setIcon(connected: state.connected)
+        let percent = progress.map { $0 < 0 ? "…" : "\($0)%" }
+        item.button?.title = percent.map { " " + $0 } ?? ""
+        item.button?.imagePosition = percent == nil ? .imageOnly : .imageLeading
+        stateItem.title = percent.map { String(format: NSLocalizedString("status.transferring", comment: ""), $0) } ?? state.text
+    }
+
+    // MARK: Dosya gönderme
+
+    @objc private func chooseFiles() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        NSApp.activate(ignoringOtherApps: true)
+        // runModal yoklama zamanlayıcısını durdurur, telefon bağlantıyı bırakırdı.
+        panel.begin { [weak self] response in
+            if response == .OK { self?.transfers.send(panel.urls) }
+        }
+    }
+
+    func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        droppedFiles(sender).isEmpty ? [] : .copy
+    }
+
+    func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let files = droppedFiles(sender)
+        transfers.send(files)
+        return !files.isEmpty
     }
 
     private func setIcon(connected: Bool) {

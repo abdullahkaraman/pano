@@ -23,11 +23,15 @@
     <string>0.1.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
+    <key>LSFileQuarantineEnabled</key>
+    <true/>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>Pano shares text you copy with your phone over Bluetooth.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Pano sends and receives files directly with your phone over your Wi-Fi.</string>
 </dict>
 </plist>

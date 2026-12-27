@@ -10,6 +10,14 @@
     <string name="sending_to_mac">Mac\'e gönderiliyor</string>
     <string name="mac_not_connected">Mac bağlı değil</string>
     <string name="text_too_long">Metin çok uzun</string>
+    <string name="channel_files">Dosya aktarımı</string>
+    <string name="receiving_from_mac">Mac\'ten alınıyor</string>
+    <string name="sent_to_mac">Mac\'e gönderildi</string>
+    <string name="saved_to_downloads">İndirilenler\'e kaydedildi. Açmak için dokun.</string>
+    <string name="mac_too_old">Dosya göndermek için Mac\'teki Pano\'yu güncelle</string>
+    <string name="no_wifi">Telefon ve Mac aynı Wi-Fi ağında değil</string>
+    <string name="folders_not_supported">Klasör gönderilemez</string>
+    <string name="transfer_failed">Dosya aktarılamadı</string>
     <string name="status_permission_title">Pano\'nun izne ihtiyacı var</string>
     <string name="status_permission_body">Arka planda çalışmaya devam edebilmesi için Bluetooth ve bildirim izni ver.</string>
     <string name="status_off_title">Pano kapalı</string>
@@ -31,7 +39,7 @@
     <string name="action_allow">İzin ver</string>
     <string name="action_add">Ekle</string>
     <string name="usage_title">Telefondan göndermek</string>
-    <string name="usage_body">Bir şey kopyala, sonra hızlı ayarlardaki Pano kutucuğuna ya da bildirimdeki Mac\'e gönder\'e dokun. Herhangi bir metni paylaş menüsünden Pano\'ya da gönderebilirsin.\n\nMac\'te kopyaladıkların buraya kendiliğinden gelir.</string>
+    <string name="usage_body">Bir şey kopyala, sonra hızlı ayarlardaki Pano kutucuğuna ya da bildirimdeki Mac\'e gönder\'e dokun. Herhangi bir metni ya da dosyayı paylaş menüsünden Pano\'ya da gönderebilirsin. Dosya için iki cihaz aynı Wi-Fi ağında olmalı.\n\nMac\'te kopyaladıkların buraya kendiliğinden gelir.</string>
     <string name="start_pano">Pano\'yu başlat</string>
     <string name="stop_pano">Pano\'yu durdur</string>
     <string name="turn_on_bluetooth">Bluetooth\'u aç</string>

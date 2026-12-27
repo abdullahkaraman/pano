@@ -15,3 +15,12 @@
 "status.link_not_ready" = "Bağlantı hazır değil";
 "send.phone_not_connected" = "Telefon bağlı değil";
 "send.text_too_long" = "Metin çok uzun";
+"menu.send_file" = "Dosya gönder…";
+"status.transferring" = "Dosya aktarılıyor: %@";
+"file.sent" = "Telefona gönderildi";
+"file.received" = "İndirilenler'e kaydedildi. Göstermek için tıkla.";
+"file.phone_too_old" = "Dosya göndermek için telefondaki Pano'yu güncelle";
+"file.no_wifi" = "Mac ve telefon aynı Wi-Fi ağında değil";
+"file.no_folders" = "Klasör gönderilemez";
+"file.failed" = "Dosya aktarılamadı";
+"drop.send" = "Telefona gönder";
