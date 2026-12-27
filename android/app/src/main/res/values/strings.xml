@@ -14,6 +14,7 @@
     <string name="channel_files">File transfers</string>
     <string name="receiving_from_mac">Receiving from Mac</string>
     <string name="sent_to_mac">Sent to Mac</string>
+    <string name="saved_to_gallery">Saved to the Pano album. Tap to open.</string>
     <string name="saved_to_downloads">Saved to Downloads. Tap to open.</string>
     <string name="mac_too_old">Update Pano on the Mac to send files</string>
     <string name="no_wifi">Phone and Mac are not on the same Wi-Fi</string>

@@ -17,7 +17,8 @@ The interface (menu bar, phone screens, notifications) follows the device langua
   the share menu.
 - **Files, both ways.** On the Mac, start dragging files and drop them on the box that
   appears at the top of the screen, or choose **Send file…** in the menu. On the phone, share one or more files and choose **Send to Mac**.
-  Received files are saved to Downloads, without a prompt on the receiving side.
+  Received files are saved to Downloads, without a prompt on the receiving side. On the
+  phone, photos and videos go to a **Pano** album in the gallery instead.
 
 ## What it does not do
 

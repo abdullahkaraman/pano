@@ -17,6 +17,7 @@ Arayüz (menü çubuğu, telefon ekranları, bildirimler) cihazın diline uyar: 
 - **Dosya, iki yönde.** Mac'te dosyayı sürüklemeye başla, ekranın üstünde çıkan kutuya bırak ya da menüden
   **Dosya gönder…**'i seç. Telefonda bir ya da daha çok dosyayı paylaş, **Mac'e gönder**'i
   seç. Gelen dosya İndirilenler'e kaydedilir; alan tarafta onay sorulmaz.
+  Telefonda fotoğraf ve videolar galerideki **Pano** albümüne gider.
 
 ## Ne yapmaz
 

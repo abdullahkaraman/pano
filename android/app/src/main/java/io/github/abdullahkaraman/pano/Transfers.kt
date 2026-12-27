@@ -10,12 +10,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.net.wifi.WifiManager
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.MediaStore
+import android.webkit.MimeTypeMap
 import java.io.Closeable
 import java.io.FileInputStream
 import java.io.IOException
@@ -24,6 +26,7 @@ import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -60,6 +63,22 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
     /** Mac'in bağlanmasını bekleyen teklif; `reason` beklemenin neden kesildiğini taşır. */
     private class Offer(val server: ServerSocket) {
         @Volatile var reason = R.string.transfer_failed
+    }
+
+    private class Place(val collection: Uri, val folder: String, val saved: Int)
+
+    /** Fotoğraf ve video galeride görünsün diye kendi klasörüne gider. */
+    private fun placeFor(name: String): Place {
+        val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase(Locale.ROOT)).orEmpty()
+        return when {
+            type.startsWith("image/") -> Place(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_PICTURES + "/Pano", R.string.saved_to_gallery,
+            )
+            type.startsWith("video/") -> Place(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_MOVIES + "/Pano", R.string.saved_to_gallery,
+            )
+            else -> Place(MediaStore.Downloads.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_DOWNLOADS, R.string.saved_to_downloads)
+        }
     }
 
     private class Failure(val reason: Int) : IOException()
@@ -148,24 +167,26 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
         }
         val note = noteIds.incrementAndGet()
         val resolver = context.contentResolver
+        val place = placeFor(name)
         var partial: Uri? = null
         try {
             val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, name)
-                put(MediaStore.Downloads.IS_PENDING, 1)
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, place.folder)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
-            val row = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IOException("insert")
+            val row = resolver.insert(place.collection, values) ?: throw IOException("insert")
             partial = row
             val output = resolver.openOutputStream(row) ?: throw IOException("open")
             output.use { link.receive(it, size, progress(note, name, R.string.receiving_from_mac, size)) }
-            val published = resolver.update(row, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            val published = resolver.update(row, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
             if (published != 1) throw IOException("publish")
             partial = null
             try {
                 link.confirm()
             } catch (_: IOException) { // dosya artık yerinde; yanıt gitmese de silinmez
             }
-            show(note, name, R.string.saved_to_downloads, file = row)
+            show(note, name, place.saved, file = row)
         } catch (_: Exception) {
             partial?.let { runCatching { resolver.delete(it, null, null) } }
             show(note, name, R.string.transfer_failed)
