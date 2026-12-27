@@ -3,7 +3,7 @@
 [English README](README.md)
 
 Pano, bir Mac ile bir Android telefon arasında pano metnini Bluetooth Low Energy, dosyaları
-yerel Wi-Fi üzerinden paylaşır. Sunucu ve hesap yok. Veri yalnızca iki cihaz arasında gider.
+yerel Wi-Fi ya da VPN üzerinden paylaşır. Sunucu ve hesap yok. Veri yalnızca iki cihaz arasında gider.
 
 Arayüz (menü çubuğu, telefon ekranları, bildirimler) cihazın diline uyar: İngilizce ya da Türkçe.
 
@@ -23,7 +23,8 @@ Arayüz (menü çubuğu, telefon ekranları, bildirimler) cihazın diline uyar: 
 
 - Pano paylaşımı yalnızca düz metindir, en fazla 256 KiB. Kopyalanan görsel ya da biçimli
   metin gitmez.
-- Dosya için iki cihaz aynı Wi-Fi ağında olmalı (ya da Mac telefonun erişim noktasına bağlı).
+- Dosya için iki cihaz aynı Wi-Fi ağında olmalı (ya da Mac telefonun erişim noktasına bağlı)
+  veya Tailscale gibi cihazları birbirine bağlayan aynı VPN'de.
   Klasör gönderilmez, yarım kalan aktarım kaldığı yerden sürmez.
 - Menzil yaklaşık 10 m (Bluetooth LE); dosya aktarımını başlatmak için de geçerli.
 - Pano geçmişi tutmaz. Yalnızca Mac ve Android desteklenir (iPhone ve Windows yok).
@@ -95,8 +96,8 @@ uygulamalar" listesine ekle.
 ## Gizlilik
 
 - Sunucu yok. Pano metni Mac ile telefon arasında doğrudan Bluetooth üzerinden gider.
-- Dosya baytları yerel ağda kalır ve her dosya için yeni bir anahtarla (AES-256-GCM)
-  şifrelenir. Anahtar şifreli Bluetooth bağlantısından gider.
+- Dosya baytları yerel ağdan, ortak Wi-Fi yoksa VPN'den gider. Her dosya için yeni bir
+  anahtarla (AES-256-GCM) şifrelenir. Anahtar şifreli Bluetooth bağlantısından gider.
 - Android uygulaması internet izni ister, çünkü Android aynı Wi-Fi'daki Mac'e bağlantı dahil
   her ağ bağlantısı için bu izni şart koşar. Pano başka hiçbir yere bağlanmaz.
 - Mac'te, parola yöneticilerinin gizli, geçici ya da otomatik üretilmiş diye işaretlediği
@@ -124,7 +125,7 @@ uygulamalar" listesine ekle.
   olduğu için macOS her derlemeyi yeni bir uygulama sayar. İzni yeniden ver.
 - **Telefon metin almıyor:** pil kısıtlamasının kaldırıldığını ve Pano bildiriminin
   göründüğünü kontrol et.
-- **Dosya gitmiyor:** iki cihazın aynı Wi-Fi ağında olduğunu, ikisinde de aynı Pano sürümünün
+- **Dosya gitmiyor:** iki cihazın aynı Wi-Fi ya da VPN ağında olduğunu, ikisinde de aynı Pano sürümünün
   çalıştığını ve Mac'te **Sistem Ayarları > Gizlilik ve Güvenlik > Yerel Ağ** bölümünde
   Pano'ya izin verildiğini kontrol et (macOS 15 veya üstü).
 

@@ -17,7 +17,7 @@
     <string name="saved_to_gallery">Saved to the Pano album. Tap to open.</string>
     <string name="saved_to_downloads">Saved to Downloads. Tap to open.</string>
     <string name="mac_too_old">Update Pano on the Mac to send files</string>
-    <string name="no_wifi">Phone and Mac are not on the same Wi-Fi</string>
+    <string name="no_wifi">Phone and Mac are not on the same Wi-Fi or VPN</string>
     <string name="folders_not_supported">Folders are not supported</string>
     <string name="transfer_failed">File transfer failed</string>
     <string name="status_permission_title">Pano needs permission</string>
@@ -41,7 +41,7 @@
     <string name="action_allow">Allow</string>
     <string name="action_add">Add</string>
     <string name="usage_title">Sending from this phone</string>
-    <string name="usage_body">Copy something, then tap the Pano tile in Quick Settings or Send to Mac in the notification. You can also share any text or file to Pano. Files need both devices on the same Wi-Fi.\n\nWhatever you copy on your Mac arrives here on its own.</string>
+    <string name="usage_body">Copy something, then tap the Pano tile in Quick Settings or Send to Mac in the notification. You can also share any text or file to Pano. Files need both devices on the same Wi-Fi or VPN.\n\nWhatever you copy on your Mac arrives here on its own.</string>
     <string name="start_pano">Start Pano</string>
     <string name="stop_pano">Stop Pano</string>
     <string name="turn_on_bluetooth">Turn on Bluetooth</string>

@@ -20,7 +20,7 @@
 "file.sent" = "Sent to phone";
 "file.received" = "Saved to Downloads. Click to show it.";
 "file.phone_too_old" = "Update Pano on the phone to send files";
-"file.no_wifi" = "Mac and phone are not on the same Wi-Fi";
+"file.no_wifi" = "Mac and phone are not on the same Wi-Fi or VPN";
 "file.no_folders" = "Folders are not supported";
 "file.failed" = "File transfer failed";
 "drop.send" = "Send to phone";

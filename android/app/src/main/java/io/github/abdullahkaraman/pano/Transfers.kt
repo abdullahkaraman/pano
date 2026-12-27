@@ -46,12 +46,13 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
     companion object {
         private const val CHANNEL = "files"
         private const val PROGRESS_MS = 500L
-        private val LAN = listOf("wlan", "swlan", "ap", "eth")
+        private val NICS = listOf("wlan", "swlan", "ap", "eth", "tun") // Mac bu sırayla dener; tun: VPN
 
-        /** Mac'in ulaşabileceği yerel IPv4 adresleri; boşsa Wi-Fi yok. */
-        fun lanHosts(): List<String> = try {
+        /** Mac'in ulaşabileceği IPv4 adresleri; boşsa Wi-Fi da VPN de yok. */
+        fun macHosts(): List<String> = try {
             NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
-                .filter { nic -> nic.isUp && !nic.isLoopback && LAN.any { nic.name.startsWith(it) } }
+                .filter { nic -> nic.isUp && !nic.isLoopback && NICS.any { nic.name.startsWith(it) } }
+                .sortedBy { nic -> NICS.indexOfFirst { nic.name.startsWith(it) } }
                 .flatMap { it.inetAddresses.toList() }
                 .filterIsInstance<Inet4Address>()
                 .mapNotNull { it.hostAddress }
@@ -111,7 +112,7 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
         }
         when {
             key.size != 32 -> sendControl(fail(id, "error"))
-            lanHosts().isEmpty() -> sendControl(fail(id, "no_wifi"))
+            macHosts().isEmpty() -> sendControl(fail(id, "no_wifi"))
             else -> thread { download(id, key, sanitizeName(message.optString("name")), message.optLong("size", -1)) }
         }
     }
@@ -197,7 +198,7 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
 
     /** Dinlemeye başlar, `announce` mesajını Mac'e yollar ve Mac'in bağlanmasını bekler. */
     private fun listen(id: String, key: ByteArray, announce: (JSONArray, Int) -> JSONObject): FileLink {
-        val hosts = lanHosts()
+        val hosts = macHosts()
         if (hosts.isEmpty()) throw Failure(R.string.no_wifi)
         val server = track(ServerSocket(0))
         val offer = Offer(server)

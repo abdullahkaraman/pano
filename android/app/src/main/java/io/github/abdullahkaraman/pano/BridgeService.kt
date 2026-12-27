@@ -143,7 +143,7 @@ class BridgeService : Service() {
         val reason = when {
             !linked -> R.string.mac_not_connected
             !macFiles -> R.string.mac_too_old
-            Transfers.lanHosts().isEmpty() -> R.string.no_wifi
+            Transfers.macHosts().isEmpty() -> R.string.no_wifi
             else -> null
         }
         if (reason != null) files.forEach { it.fd.close() } else transfers.send(files)

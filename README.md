@@ -3,7 +3,7 @@
 [Türkçe README](README.tr.md)
 
 Pano shares clipboard text between a Mac and an Android phone over Bluetooth Low Energy, and
-files over your local Wi-Fi. There is no server and no account. Data goes only between the
+files over your local Wi-Fi or your VPN. There is no server and no account. Data goes only between the
 two devices.
 
 The interface (menu bar, phone screens, notifications) follows the device language: English or Turkish.
@@ -23,7 +23,8 @@ The interface (menu bar, phone screens, notifications) follows the device langua
 ## What it does not do
 
 - Clipboard sharing is plain text only, up to 256 KiB. No copied images or rich text.
-- Files need both devices on the same Wi-Fi (or the Mac on the phone's hotspot). No folders,
+- Files need both devices on the same Wi-Fi (or the Mac on the phone's hotspot), or on the
+  same device-to-device VPN such as Tailscale. No folders,
   no resuming an interrupted transfer.
 - Range is about 10 m (Bluetooth LE), also for starting a file transfer.
 - No clipboard history. Only Mac and Android are supported (no iPhone or Windows).
@@ -94,8 +95,8 @@ not in "Sleeping apps" or "Deep sleeping apps"; add it to "Never sleeping apps".
 
 - There is no server. Clipboard text goes directly between the Mac and the phone over
   Bluetooth.
-- File bytes stay on the local network and are encrypted (AES-256-GCM) with a new key for each
-  file. The key travels over the encrypted Bluetooth link.
+- File bytes go over the local network, or over your VPN when the devices share no Wi-Fi. They
+  are always encrypted (AES-256-GCM) with a new key for each file. The key travels over the encrypted Bluetooth link.
 - The Android app requests the internet permission because Android requires it for any network
   connection, including one to a Mac on the same Wi-Fi. Pano connects to nothing else.
 - On the Mac, clipboard content that password managers mark as concealed, transient or
@@ -123,7 +124,7 @@ not in "Sleeping apps" or "Deep sleeping apps"; add it to "Never sleeping apps".
   so macOS treats every rebuild as a new app. Allow it again.
 - **Phone does not receive text:** check that the battery restriction is removed and the
   Pano notification is present.
-- **Files do not go through:** check that both devices are on the same Wi-Fi, that both run
+- **Files do not go through:** check that both devices are on the same Wi-Fi or VPN, that both run
   the same Pano version, and that Pano is allowed under **System Settings > Privacy &
   Security > Local Network** on the Mac (macOS 15 or later).
 

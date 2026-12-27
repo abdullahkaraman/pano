@@ -53,8 +53,9 @@ bağlantıda `hello` gelmeden kontrol çerçevesi göndermez. Karakteristik yoks
 - `id`: rastgele UUID. `key`: her aktarımda yeni 32 rastgele baytın base64'ü.
 - `size`: bayt; -1 bilinmiyor.
 - `reason`: `no_wifi` (ortak ağ yok ya da adreslere ulaşılamadı) veya `error`.
-- `hosts`: telefonun açık, loopback olmayan `wlan*`, `swlan*`, `ap*`, `eth*` arayüzlerindeki IPv4
-  adresleri. Hiç yoksa `no_wifi`. Mac sırayla dener, adres başına yaklaşık 4 saniye.
+- `hosts`: telefonun açık, loopback olmayan `wlan*`, `swlan*`, `ap*`, `eth*`, `tun*` (VPN)
+  arayüzlerindeki IPv4 adresleri, bu sırayla. Hiç yoksa `no_wifi`. Mac sırayla dener, adres
+  başına yaklaşık 4 saniye.
 
 ### Akış
 
