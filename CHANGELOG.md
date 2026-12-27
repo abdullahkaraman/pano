@@ -4,14 +4,15 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-27
 
 ### Added
 - File sending in both directions over the local Wi-Fi, encrypted with a fresh key for each
-  file. Bluetooth carries only the control messages. On the Mac, start dragging files and drop
-  them on the box that appears at the top of the screen, drop them on the menu bar icon, or
-  choose "Send file…"; on the phone, share files to "Send to Mac". Received files are
-  saved to Downloads. Both sides need this version; text keeps working with older ones.
+  file. Bluetooth carries only the control messages. On the Mac, start dragging files and
+  drop them on the box that appears at the top of the screen, or choose "Send file…"; on the
+  phone, share files to "Send to Mac". Received files are saved to Downloads; on the phone,
+  photos and videos go to a Pano album in the gallery. Both sides need this version; text
+  keeps working with older ones.
 
 ### Changed
 - Android: new internet permission, needed to open the local network connection, and wake lock
