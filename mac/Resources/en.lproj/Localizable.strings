@@ -7,6 +7,7 @@
 "status.private_text" = "Text may contain sensitive information and was not sent.";
 "status.login_failed" = "Could not change launch at login";
 "status.searching" = "Searching for phone…";
+"status.retry_phone" = "Retrying soon. Open Pano on your phone and check Mac approval.";
 "status.bluetooth_off" = "Bluetooth is off";
 "status.bluetooth_unauthorized" = "Bluetooth permission denied";
 "status.bluetooth_unavailable" = "Bluetooth is not ready";

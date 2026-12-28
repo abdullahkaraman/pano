@@ -1,15 +1,20 @@
 package io.github.abdullahkaraman.pano
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.DownloadManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.net.wifi.WifiManager
+import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
@@ -18,6 +23,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
+import android.widget.Toast
 import java.io.Closeable
 import java.io.FileInputStream
 import java.io.IOException
@@ -66,17 +72,17 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
         @Volatile var reason = R.string.transfer_failed
     }
 
-    private class Place(val collection: Uri, val folder: String, val saved: Int)
+    private class Place(val collection: Uri, val folder: String, val saved: Int, val mediaMime: String? = null)
 
     /** Fotoğraf ve video galeride görünsün diye kendi klasörüne gider. */
     private fun placeFor(name: String): Place {
         val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase(Locale.ROOT)).orEmpty()
         return when {
             type.startsWith("image/") -> Place(
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_PICTURES + "/Pano", R.string.saved_to_gallery,
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_PICTURES + "/Pano", R.string.saved_to_gallery, type,
             )
             type.startsWith("video/") -> Place(
-                MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_MOVIES + "/Pano", R.string.saved_to_gallery,
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_MOVIES + "/Pano", R.string.saved_to_gallery, type,
             )
             else -> Place(MediaStore.Downloads.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_DOWNLOADS, R.string.saved_to_downloads)
         }
@@ -210,7 +216,9 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
                 link.confirm()
             } catch (_: IOException) { // dosya artık yerinde; yanıt gitmese de silinmez
             }
-            show(note, name, place.saved, file = row)
+            val open = place.mediaMime?.let { OpenFileActivity.media(context, row, it) }
+                ?: OpenFileActivity.downloads(context)
+            show(note, name, place.saved, open = open)
         } catch (_: Exception) {
             partial?.let { runCatching { resolver.delete(it, null, null) } }
             show(note, name, R.string.transfer_failed)
@@ -291,8 +299,8 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
         }
     }
 
-    /** `percent` verilirse sürüyor demektir, -1 boyut bilinmiyor; `file` dokununca açılır. */
-    private fun show(note: Int, name: String, text: Int, percent: Int? = null, file: Uri? = null) {
+    /** `percent` verilirse sürüyor demektir, -1 boyut bilinmiyor; `open` dokununca açılır. */
+    private fun show(note: Int, name: String, text: Int, percent: Int? = null, open: Intent? = null) {
         val builder = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_pano)
             .setContentTitle(name)
@@ -300,12 +308,71 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
         if (percent != null) builder.setProgress(100, percent.coerceAtLeast(0), percent < 0).setOngoing(true)
-        if (file != null) {
-            val view = Intent(Intent.ACTION_VIEW)
-                .setDataAndType(file, context.contentResolver.getType(file))
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            builder.setContentIntent(PendingIntent.getActivity(context, note, view, PendingIntent.FLAG_IMMUTABLE))
+        if (open != null) {
+            builder.setContentIntent(
+                PendingIntent.getActivity(context, note, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            )
         }
         manager.notify(note, builder.build())
+    }
+}
+
+/**
+ * Alınan dosya bildirimine dokunulunca açar. Medya dosyaları okuma izniyle görüntüleyiciye gider;
+ * İndirilenler'deki dosyalar sistem İndirilenler'i açar.
+ */
+class OpenFileActivity : Activity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val downloads = intent?.getBooleanExtra(EXTRA_DOWNLOADS, false) == true
+        val opened = if (downloads) openDownloads() else openMedia()
+        if (!opened) {
+            val hint = if (downloads) R.string.cannot_open_file else R.string.cannot_open_media
+            Toast.makeText(this, hint, Toast.LENGTH_LONG).show()
+        }
+        finish()
+    }
+
+    private fun openMedia(): Boolean {
+        val uri = intent?.getParcelableExtra(EXTRA_URI, Uri::class.java) ?: return false
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return false
+        val mime = runCatching { contentResolver.getType(uri) }.getOrNull()?.takeIf(::isMedia)
+            ?: intent?.getStringExtra(EXTRA_MIME)?.takeIf(::isMedia)
+            ?: return false
+        val view = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, mime)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        return launch(view)
+    }
+
+    private fun openDownloads(): Boolean =
+        launch(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    private fun launch(target: Intent): Boolean = try {
+        startActivity(target)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+    companion object {
+        private const val EXTRA_URI = "uri"
+        private const val EXTRA_MIME = "mime"
+        private const val EXTRA_DOWNLOADS = "downloads"
+
+        private fun isMedia(mime: String): Boolean =
+            mime.startsWith("image/") || mime.startsWith("video/")
+
+        fun media(context: Context, uri: Uri, mime: String): Intent =
+            Intent(context, OpenFileActivity::class.java)
+                .putExtra(EXTRA_URI, uri)
+                .putExtra(EXTRA_MIME, mime)
+
+        fun downloads(context: Context): Intent =
+            Intent(context, OpenFileActivity::class.java)
+                .putExtra(EXTRA_DOWNLOADS, true)
     }
 }

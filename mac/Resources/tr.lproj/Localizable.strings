@@ -7,6 +7,7 @@
 "status.private_text" = "Metin hassas bilgi içerebileceği için gönderilmedi.";
 "status.login_failed" = "Girişte başlatma ayarlanamadı";
 "status.searching" = "Telefon aranıyor…";
+"status.retry_phone" = "Yeniden denenecek. Telefonda Pano’yu açıp Mac onayını kontrol et.";
 "status.bluetooth_off" = "Bluetooth kapalı";
 "status.bluetooth_unauthorized" = "Bluetooth izni yok";
 "status.bluetooth_unavailable" = "Bluetooth hazır değil";

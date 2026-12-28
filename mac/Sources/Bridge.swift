@@ -6,6 +6,7 @@ let toPhoneUUID = CBUUID(string: "6E1F0002-5A3C-4B8E-9D2A-7C1B0E9F4A10")
 let toMacUUID = CBUUID(string: "6E1F0003-5A3C-4B8E-9D2A-7C1B0E9F4A10")
 let filesUUID = CBUUID(string: "6E1F0004-5A3C-4B8E-9D2A-7C1B0E9F4A10")
 let beatInterval: TimeInterval = 20
+let retryDelay: TimeInterval = 10
 
 /// Telefonu servis UUID'siyle bulur, bağlanır, koparsa yeniden arar. Bütün olaylar ana kuyrukta.
 final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
@@ -26,6 +27,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private var inbox = Reassembler()
     private var outQueue: [Data] = []
     private var writing = false
+    private var retry: Timer? // en çok bir bekleyen deneme; `reset` iptal eder
 
     override init() {
         super.init()
@@ -61,6 +63,8 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     /// Onayı siler ve bağlantıyı keser. Dosya kuyruğu yeni telefona geçmesin diye ardından uygulama kapanmalı.
     func forget() {
         trust.forget()
+        if central.state == .poweredOn { central.stopScan() }
+        cancelRetry() // bağlı telefon yokken de bekleyen deneme kalmasın
         if let p = peripheral { drop(p) }
     }
 
@@ -130,12 +134,38 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     /// açık kalabilir; telefon o zaman kendini bağlı sayar, reklam yapmaz ve taramada görünmez.
     private func scan(adopt: Bool) {
         guard central.state == .poweredOn else { return }
+        if !adopt, trust.pinned != nil {
+            central.stopScan()
+            report(NSLocalizedString("status.retry_phone", comment: ""))
+            scheduleRetry()
+            return
+        }
         report(NSLocalizedString("status.searching", comment: ""))
         central.scanForPeripherals(withServices: [serviceUUID])
         if adopt, let id = trust.reconnectID,
            let known = central.retrievePeripherals(withIdentifiers: [id]).first {
             attach(known)
         }
+        if peripheral == nil { scheduleRetry() }
+    }
+
+    /// Tarama sürerken onaylı telefonu reklamsız da dener. Telefon Mac'i henüz onaylamadıysa
+    /// aboneliği reddeder; sabit bekleme hızlı kopma döngüsünü önler.
+    private func scheduleRetry() {
+        cancelRetry()
+        guard trust.pinned != nil else { return }
+        let timer = Timer(fire: Date(timeIntervalSinceNow: retryDelay), interval: 0, repeats: false) { [weak self] _ in
+            guard let self, self.peripheral == nil, self.trust.pinned != nil else { return }
+            self.retry = nil
+            self.scan(adopt: true)
+        }
+        retry = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func cancelRetry() {
+        retry?.invalidate()
+        retry = nil
     }
 
     private func attach(_ p: CBPeripheral) {
@@ -154,6 +184,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     private func reset() {
+        cancelRetry()
         candidate = nil
         toPhone = nil
         toMac = nil
@@ -178,7 +209,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral,
                         advertisementData: [String: Any], rssi: NSNumber) {
-        guard trust.mayConnect(p.identifier) else { return }
+        guard c.isScanning, trust.mayConnect(p.identifier) else { return }
         if let current = peripheral, current.state != .disconnected {
             guard current.state == .connecting, current.identifier != p.identifier else { return }
             c.cancelPeripheralConnection(current) // bilinen telefon yok, başkası bulundu
@@ -204,7 +235,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         guard p == peripheral else { return }
         peripheral = nil
         reset()
-        // Hata yoksa biz kestik (servis yok, eşleşme başarısız): hemen yeniden bağlanıp dönmeyelim.
+        // Hata yoksa biz kestik (servis yok, eşleşme başarısız): hemen değil, `retryDelay` sonra deneriz.
         scan(adopt: error != nil)
     }
 

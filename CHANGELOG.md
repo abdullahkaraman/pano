@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-28
+
+### Fixed
+- The Mac retries the approved phone after a failed connection or clean disconnect
+  even when Android does not advertise again.
+- Android notifications for files saved to Downloads open the Downloads list.
+  Pano does not request permission to install apps.
+
 ## [0.4.0] - 2026-12-28
 
 ### Changed
