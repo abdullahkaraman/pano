@@ -38,3 +38,5 @@
 "peer.forget_info" = "Pano bağlantıyı kesip kapanacak. Süren dosya aktarımı iptal edilir. Yeni bir telefon onaylamak için Pano'yu yeniden aç.";
 "peer.forget" = "Unut ve Çık";
 "peer.cancel" = "Vazgeç";
+"menu.check_updates" = "Güncellemeleri denetle…";
+"menu.auto_updates" = "Otomatik güncellemeler";

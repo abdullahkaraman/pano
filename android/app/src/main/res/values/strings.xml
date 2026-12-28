@@ -63,4 +63,17 @@
     <string name="forget_dialog_title">Forget this Mac?</string>
     <string name="forget_dialog_body">%1$s\n%2$s\n\nThis closes the connection, stops any active file transfers, and stops Pano so you can approve another Mac next.</string>
     <string name="action_forget">Forget</string>
+    <string name="updates_title">Updates</string>
+    <string name="update_auto">Download updates automatically</string>
+    <string name="update_body">Pano checks GitHub about once a day on unmetered networks such as Wi-Fi, and saves new versions to Downloads. You install them yourself.</string>
+    <string name="update_body_off">Automatic updates are off. Check now works on any network and saves a new version to Downloads.</string>
+    <string name="update_check">Check now</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_current">Pano is up to date.</string>
+    <string name="update_downloaded">The new version is in Downloads. Open it to install.</string>
+    <string name="update_unreachable">Couldn\'t get updates. Check your connection and free space, then try again.</string>
+    <string name="update_rejected">The update couldn\'t be verified, so it wasn\'t saved.</string>
+    <string name="update_busy">An update check is already running.</string>
+    <string name="update_notif_title">Pano %1$s is ready to install</string>
+    <string name="update_notif_body">Tap to open Downloads, then open the APK.</string>
 </resources>

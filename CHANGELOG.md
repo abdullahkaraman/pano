@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-28
+
+### Added
+- Daily update checks and downloads from GitHub Releases, with manual checks and
+  a persistent off switch on each device. Install 0.5.0 once on both devices.
+- Mac updates use Sparkle with a signed feed and signed archives. Android checks the
+  package, version, signing certificate, size and SHA-256 before saving to Downloads.
+  Open the APK yourself to install it.
+- Release builds clean up older local Pano packages after verification.
+
 ## [0.4.2] - 2026-12-28
 
 ### Added

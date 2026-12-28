@@ -10,8 +10,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Dosyalar yerel ağdaki Mac'e soketle gider; Android soket için bu izni ister. -->
+    <!-- Dosyalar yerel ağdaki Mac'e soketle gider; Android soket için bu izni ister.
+         Güncellemeler de GitHub'dan bununla iner. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Otomatik güncelleme denetiminin kotasız ağ koşulu bu izni ister. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
@@ -72,6 +75,11 @@
                 android:name="android.service.quicksettings.ACTIVE_TILE"
                 android:value="false" />
         </service>
+
+        <service
+            android:name=".UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver android:name=".BootReceiver" android:exported="false">
             <intent-filter>

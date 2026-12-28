@@ -166,6 +166,7 @@ class BridgeService : Service() {
             },
         )
         instance = this
+        Updater.schedule(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

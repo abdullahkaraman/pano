@@ -3,8 +3,8 @@
 [Türkçe README](README.tr.md)
 
 Pano shares clipboard text between a Mac and an Android phone over Bluetooth Low Energy, and
-files over your local Wi-Fi or your VPN. There is no server and no account. Data goes only between the
-two devices.
+files over your local Wi-Fi or your VPN. Clipboard text and shared files go directly
+between your devices. No account is needed. Updates come from GitHub.
 
 The interface (menu bar, phone screens, notifications) follows the device language: English or Turkish.
 
@@ -61,7 +61,8 @@ Mac (needs Xcode command line tools):
 cd mac && ./build.sh --install     # builds, signs ad hoc, copies to /Applications, launches
 ```
 
-`./build.sh` alone only builds `mac/build/Pano.app` and `mac/build/Pano-mac-<version>.zip`.
+`./build.sh` downloads and checks Sparkle 2.11.1 on first build, then produces
+`mac/build/Pano.app` and `mac/build/Pano-mac-<version>.zip`.
 Maintainers: `scripts/release-build.sh` builds both signed release artifacts into `dist/`.
 
 Android (needs JDK 17+ and the Android SDK; put its path in `android/local.properties`
@@ -97,18 +98,38 @@ phone. Allow Pano to ignore battery optimization with the button in the app. On 
 phones also check **Settings > Battery > Background usage limits** and make sure Pano is
 not in "Sleeping apps" or "Deep sleeping apps"; add it to "Never sleeping apps".
 
+## Updates
+
+Install 0.5.0 or later once on each device. Older versions have no updater.
+Each app checks the latest stable GitHub release about once a day by default.
+GitHub and its download servers receive ordinary HTTPS request data such as
+your IP address. No clipboard text, shared files or paired device IDs are sent.
+
+- **Mac** uses Sparkle to check the signed feed, download and verify updates and
+  offer installation. Use **Check for updates…** or turn off **Automatic updates**
+  in the menu bar. macOS may ask for Bluetooth permission again after an update.
+- **Android** checks automatically on unmetered networks even when sharing is stopped.
+  Manual checks can use mobile data. It verifies
+  the APK size, SHA-256, package name, version and signing certificate before saving
+  to Downloads. Tap the notification and open the APK to install. A later successful
+  check removes obsolete updater downloads. In **Updates**, turn off **Download
+  updates automatically** or select **Check now**. Debug builds cannot install a
+  release signed with a different key.
+
+To avoid automatic internet requests, disable updates on **both** devices.
+
 ## Privacy
 
 **Version note.** Releases through 0.3.0 lack the in-app device approvals, text
 pattern filter and incoming file restrictions described here. Use both updated
 apps together. On older builds, turn off automatic sending before copying secrets.
 
-- There is no server. Clipboard text goes directly between the Mac and the phone over
+- Clipboard text goes directly between the Mac and the phone over
   Bluetooth.
 - File bytes go over the local network, or over your VPN when the devices share no Wi-Fi. They
   are always encrypted (AES-256-GCM) with a new key for each file. The key travels over the encrypted Bluetooth link.
 - The Android app requests the internet permission because Android requires it for any network
-  connection, including one to a Mac on the same Wi-Fi. Pano connects to nothing else.
+  connection, including one to a Mac on the same Wi-Fi. Updates also use this permission.
 - On the Mac, clipboard content that password managers mark as concealed, transient or
   auto-generated is never sent.
 - The Mac checks clipboard text locally for common API keys, access tokens and private

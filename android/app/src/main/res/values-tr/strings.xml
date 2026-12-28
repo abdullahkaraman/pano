@@ -62,4 +62,17 @@
     <string name="forget_dialog_title">Bu Mac unutulsun mu?</string>
     <string name="forget_dialog_body">%1$s\n%2$s\n\nBağlantı kesilir, süren dosya aktarımları durur ve başka bir Mac onaylayabilmen için Pano kapatılır.</string>
     <string name="action_forget">Unut</string>
+    <string name="updates_title">Güncellemeler</string>
+    <string name="update_auto">Güncellemeleri otomatik indir</string>
+    <string name="update_body">Pano, Wi-Fi gibi kotasız ağlarda günde yaklaşık bir kez GitHub\'a bakar ve yeni sürümü İndirilenler\'e kaydeder. Kurulumu sen başlatırsın.</string>
+    <string name="update_body_off">Otomatik güncelleme kapalı. Şimdi denetle her ağda çalışır ve yeni sürümü İndirilenler\'e kaydeder.</string>
+    <string name="update_check">Şimdi denetle</string>
+    <string name="update_checking">Güncelleme denetleniyor…</string>
+    <string name="update_current">Pano güncel.</string>
+    <string name="update_downloaded">Yeni sürüm İndirilenler\'de. Kurmak için aç.</string>
+    <string name="update_unreachable">Güncelleme alınamadı. Bağlantını ve boş alanı kontrol edip yeniden dene.</string>
+    <string name="update_rejected">Güncelleme doğrulanamadı, bu yüzden kaydedilmedi.</string>
+    <string name="update_busy">Güncelleme zaten denetleniyor.</string>
+    <string name="update_notif_title">Pano %1$s kurulmaya hazır</string>
+    <string name="update_notif_body">İndirilenler\'i açmak için dokun, sonra APK\'yı aç.</string>
 </resources>

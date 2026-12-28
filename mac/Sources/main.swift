@@ -1,5 +1,6 @@
 import AppKit
 import ServiceManagement
+import Sparkle
 
 /// Menü çubuğu uygulaması: panoyu izler, telefona gönderir; telefondan geleni panoya yazar.
 final class App: NSObject, NSApplicationDelegate, NSMenuItemValidation {
@@ -13,14 +14,22 @@ final class App: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private let pasteboard = NSPasteboard.general
     private var lastChange = NSPasteboard.general.changeCount
     private var item: NSStatusItem!
+    private var updaterController: SPUStandardUpdaterController?
     private let stateItem = NSMenuItem(title: NSLocalizedString("starting", comment: ""), action: nil, keyEquivalent: "")
     private let autoItem = NSMenuItem(title: NSLocalizedString("menu.auto_send", comment: ""), action: #selector(toggleAuto), keyEquivalent: "")
     private let loginItem = NSMenuItem(title: NSLocalizedString("menu.launch_at_login", comment: ""), action: #selector(toggleLogin), keyEquivalent: "")
     private let forgetItem = NSMenuItem(title: NSLocalizedString("menu.forget_phone", comment: ""), action: #selector(forgetPhone), keyEquivalent: "")
+    private let checkUpdatesItem = NSMenuItem(title: NSLocalizedString("menu.check_updates", comment: ""), action: #selector(checkForUpdates(_:)), keyEquivalent: "")
+    private let autoUpdatesItem = NSMenuItem(title: NSLocalizedString("menu.auto_updates", comment: ""), action: #selector(toggleAutoUpdates), keyEquivalent: "")
 
     private var autoSend: Bool {
         get { UserDefaults.standard.object(forKey: "autoSend") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "autoSend") }
+    }
+
+    private var autoUpdatesEnabled: Bool {
+        guard let updater = updaterController?.updater else { return false }
+        return updater.automaticallyChecksForUpdates
     }
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -35,8 +44,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let sendFile = NSMenuItem(title: NSLocalizedString("menu.send_file", comment: ""), action: #selector(chooseFiles), keyEquivalent: "")
         for i in [sendNow, sendFile, autoItem, loginItem, forgetItem] { i.target = self; menu.addItem(i) }
         menu.addItem(.separator())
+        for i in [checkUpdatesItem, autoUpdatesItem] { i.target = self; menu.addItem(i) }
+        menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: NSLocalizedString("menu.quit", comment: ""), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
+        updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
         refreshChecks()
 
         bridge.onState = { [weak self] text, connected in
@@ -159,7 +171,17 @@ final class App: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        menuItem != forgetItem || bridge.hasTrustedPhone
+        switch menuItem {
+        case forgetItem:
+            return bridge.hasTrustedPhone
+        case checkUpdatesItem:
+            return updaterController?.updater.canCheckForUpdates ?? false
+        case autoUpdatesItem:
+            autoUpdatesItem.state = autoUpdatesEnabled ? .on : .off
+            return updaterController != nil
+        default:
+            return true
+        }
     }
 
     // MARK: Dosya gönderme
@@ -183,6 +205,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private func refreshChecks() {
         autoItem.state = autoSend ? .on : .off
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        autoUpdatesItem.state = autoUpdatesEnabled ? .on : .off
     }
 
     @objc private func sendNow() {
@@ -205,6 +228,19 @@ final class App: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         } catch {
             stateItem.title = NSLocalizedString("status.login_failed", comment: "")
         }
+        refreshChecks()
+    }
+
+    @objc private func checkForUpdates(_ sender: Any?) {
+        NSApp.activate(ignoringOtherApps: true)
+        updaterController?.checkForUpdates(sender)
+    }
+
+    @objc private func toggleAutoUpdates() {
+        guard let updater = updaterController?.updater else { return }
+        let enabled = !autoUpdatesEnabled
+        updater.automaticallyDownloadsUpdates = enabled
+        updater.automaticallyChecksForUpdates = enabled
         refreshChecks()
     }
 }

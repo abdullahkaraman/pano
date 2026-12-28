@@ -109,6 +109,49 @@
                 android:textSize="15sp" />
         </LinearLayout>
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="36dp"
+            android:accessibilityHeading="true"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/updates_title"
+            android:textColor="@color/ink"
+            android:textSize="17sp" />
+
+        <Switch
+            android:id="@+id/update_auto"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:saveEnabled="false"
+            android:text="@string/update_auto"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/update_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:lineSpacingMultiplier="1.3"
+            android:textColor="@color/lead"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/update_check"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:minWidth="0dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="0dp"
+            android:text="@string/update_check"
+            android:textAllCaps="false"
+            android:textColor="@color/ink"
+            android:textSize="15sp" />
+
         <Space
             android:layout_width="match_parent"
             android:layout_height="0dp"

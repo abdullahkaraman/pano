@@ -3,7 +3,8 @@
 [English README](README.md)
 
 Pano, bir Mac ile bir Android telefon arasında pano metnini Bluetooth Low Energy, dosyaları
-yerel Wi-Fi ya da VPN üzerinden paylaşır. Sunucu ve hesap yok. Veri yalnızca iki cihaz arasında gider.
+yerel Wi-Fi ya da VPN üzerinden paylaşır. Pano metni ve paylaştığın dosyalar doğrudan
+iki cihaz arasında gider. Hesap gerekmez. Güncellemeler GitHub’dan gelir.
 
 Arayüz (menü çubuğu, telefon ekranları, bildirimler) cihazın diline uyar: İngilizce ya da Türkçe.
 
@@ -62,7 +63,8 @@ Mac (Xcode komut satırı araçları gerekir):
 cd mac && ./build.sh --install     # derler, ad-hoc imzalar, /Applications'a kopyalar, açar
 ```
 
-`./build.sh` tek başına yalnızca `mac/build/Pano.app` ve `mac/build/Pano-mac-<sürüm>.zip` üretir.
+`./build.sh` ilk derlemede Sparkle 2.11.1’i indirip doğrular. Ardından
+`mac/build/Pano.app` ve `mac/build/Pano-mac-<sürüm>.zip` üretir.
 Bakımcılar için: `scripts/release-build.sh` imzalı iki sürüm dosyasını da `dist/` altına üretir.
 
 Android (JDK 17+ ve Android SDK gerekir; yolunu `android/local.properties` içine
@@ -99,17 +101,39 @@ telefonlarda ayrıca **Ayarlar > Pil > Arka plan kullanım sınırları** bölü
 "Uyuyan uygulamalar" ya da "Derin uyuyan uygulamalar" listesinde olmasın, "Hiç uyumayan
 uygulamalar" listesine ekle.
 
+## Güncellemeler
+
+İki cihaza da bir kez 0.5.0 veya üstünü kur. Eski sürümlerde güncelleyici yok.
+Her uygulama varsayılan olarak yaklaşık günde bir kez GitHub’daki son kararlı
+sürümü kontrol eder. GitHub ve indirme sunucuları IP adresi gibi olağan HTTPS
+istek bilgilerini görür. Pano metni, paylaşılan dosyalar ve eşleşen cihazların
+kimlikleri gönderilmez.
+
+- **Mac** Sparkle ile imzalı sürüm listesini denetler, güncellemeyi indirip doğrular
+  ve kurulum önerir. Menüden **Güncellemeleri denetle…** seçeneğini kullanabilir
+  veya **Otomatik güncellemeler** seçeneğini kapatabilirsin. macOS güncellemeden
+  sonra Bluetooth iznini yeniden isteyebilir.
+- **Android** paylaşım durmuşken de yalnızca kotasız ağlarda otomatik denetim yapar.
+  Elle denetim mobil veri kullanabilir. APK boyutu, SHA-256
+  özeti, paket adı, sürümü ve imza sertifikası doğrulandıktan sonra dosya İndirilenler’e
+  kaydedilir. Bildirime dokunup APK’yı açarak kurulumu başlat. Sonraki başarılı
+  kontrolde güncelleyici kendi indirdiği eski paketi temizler. **Güncellemeler**
+  bölümünden **Güncellemeleri otomatik indir** seçeneğini kapatabilir veya
+  **Şimdi denetle** ile elle kontrol edebilirsin.
+
+Otomatik internet isteklerini durdurmak için güncellemeleri **iki cihazda da** kapat.
+
 ## Gizlilik
 
 **Sürüm bilgisi.** 0.3.0 ve öncesinde uygulama içi cihaz onayı, metin kalıbı filtresi
 ve aşağıdaki dosya kabul kısıtları yoktur. İki uygulamayı birlikte güncelle.
 Eski sürümlerde hassas bilgi kopyalamadan önce otomatik göndermeyi kapat.
 
-- Sunucu yok. Pano metni Mac ile telefon arasında doğrudan Bluetooth üzerinden gider.
+- Pano metni Mac ile telefon arasında doğrudan Bluetooth üzerinden gider.
 - Dosya baytları yerel ağdan, ortak Wi-Fi yoksa VPN'den gider. Her dosya için yeni bir
   anahtarla (AES-256-GCM) şifrelenir. Anahtar şifreli Bluetooth bağlantısından gider.
 - Android uygulaması internet izni ister, çünkü Android aynı Wi-Fi'daki Mac'e bağlantı dahil
-  her ağ bağlantısı için bu izni şart koşar. Pano başka hiçbir yere bağlanmaz.
+  her ağ bağlantısı için bu izni şart koşar. Güncellemeler de bu izni kullanır.
 - Mac'te, parola yöneticilerinin gizli, geçici ya da otomatik üretilmiş diye işaretlediği
   pano içeriği hiçbir zaman gönderilmez.
 - Mac, yaygın API anahtarı, erişim belirteci ve özel anahtar biçimlerini yerel olarak

@@ -29,6 +29,20 @@
     <string>13.0</string>
     <key>LSUIElement</key>
     <true/>
+    <key>SUFeedURL</key>
+    <string>https://github.com/iyigirisim/pano/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>5LfQi4KcDIem22HzaooIpR98ZGKgLVAZgqOxL16OwWo=</string>
+    <key>SUVerifyUpdateBeforeExtraction</key>
+    <true/>
+    <key>SURequireSignedFeed</key>
+    <true/>
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
+    <key>SUAutomaticallyUpdate</key>
+    <true/>
+    <key>SUScheduledCheckInterval</key>
+    <integer>86400</integer>
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>Pano shares text you copy with your phone over Bluetooth.</string>
     <key>NSLocalNetworkUsageDescription</key>

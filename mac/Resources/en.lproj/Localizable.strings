@@ -38,3 +38,5 @@
 "peer.forget_info" = "Pano will disconnect and quit. Any file transfer in progress is cancelled. Open Pano again to approve a phone.";
 "peer.forget" = "Forget and Quit";
 "peer.cancel" = "Cancel";
+"menu.check_updates" = "Check for updates…";
+"menu.auto_updates" = "Automatic updates";

@@ -23,7 +23,10 @@ import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Switch
 import android.widget.TextView
+import java.lang.ref.WeakReference
+import kotlin.concurrent.thread
 
 /** Tek ekran: bağlantı durumu, sıralı kurulum adımları, nasıl gönderilir. */
 class MainActivity : Activity() {
@@ -51,6 +54,8 @@ class MainActivity : Activity() {
     private lateinit var stepPermission: View
     private lateinit var stepBattery: View
     private lateinit var stepTile: View
+    private lateinit var updateStatus: TextView
+    private lateinit var updateCheck: Button
 
     private var resumed = false
     private var approvalDialog: AlertDialog? = null
@@ -73,6 +78,19 @@ class MainActivity : Activity() {
         stepPermission = addStep(R.string.step_permission_title, R.string.step_permission_body, R.string.action_allow) { start() }
         stepBattery = addStep(R.string.step_battery_title, R.string.step_battery_body, R.string.action_allow) { askBattery() }
         stepTile = addStep(R.string.step_tile_title, R.string.step_tile_body, R.string.action_add) { addTile() }
+
+        updateStatus = findViewById(R.id.update_status)
+        updateCheck = findViewById(R.id.update_check)
+        updateCheck.setOnClickListener { checkUpdate() }
+        findViewById<Switch>(R.id.update_auto).apply {
+            isChecked = Updater.isAutomatic(context)
+            showUpdateMode(isChecked)
+            setOnCheckedChangeListener { _, on ->
+                Updater.setAutomatic(context, on)
+                if (updateCheck.isEnabled) showUpdateMode(on) // süren elle denetimin durumu silinmesin
+            }
+        }
+        Updater.schedule(this)
 
         // Açık temada sistem çubuğu simgeleri koyu olmalı.
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -174,6 +192,27 @@ class MainActivity : Activity() {
     @SuppressLint("MissingPermission") // yalnız izinler verildikten sonra gösterilir
     private fun enableBluetooth() {
         startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+    }
+
+    private fun showUpdateMode(automatic: Boolean) {
+        updateStatus.setText(if (automatic) R.string.update_body else R.string.update_body_off)
+    }
+
+    /** İndirme dakikalar sürebilir; iş parçacığı kapanan ekranı bellekte tutmaz. */
+    private fun checkUpdate() {
+        updateCheck.isEnabled = false
+        updateStatus.setText(R.string.update_checking)
+        val app = applicationContext
+        val screen = WeakReference(this)
+        thread {
+            val result = Updater.check(app, manual = true)
+            app.mainExecutor.execute {
+                screen.get()?.takeUnless { it.isDestroyed }?.run {
+                    updateStatus.setText(result.text)
+                    updateCheck.isEnabled = true
+                }
+            }
+        }
     }
 
     // ---- Durum ----

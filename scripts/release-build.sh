@@ -24,21 +24,23 @@ export PANO_KEY_PASSWORD="$PASSWORD"
 unset PASSWORD
 
 (cd android && ./gradlew clean assembleRelease)
+unset PANO_KEYSTORE_PASSWORD PANO_KEY_PASSWORD
 mac/build.sh
+sh scripts/sign-appcast.sh
 
 APK_SRC=android/app/build/outputs/apk/release/app-release.apk
 ZIP_SRC=mac/build/Pano-mac-$VERSION.zip
 [ -f "$APK_SRC" ] || { echo "Missing $APK_SRC" >&2; exit 1; }
 [ -f "$ZIP_SRC" ] || { echo "Missing $ZIP_SRC" >&2; exit 1; }
 
-# Verify the APK is signed with the release key, not the debug key.
+# An update must match the certificate on installed copies.
 BT_DIR=$(ls -d "$HOME"/Library/Android/sdk/build-tools/*/ 2>/dev/null | sort -V | tail -n 1)
 APKSIGNER="${BT_DIR}apksigner"
 [ -x "$APKSIGNER" ] || { echo "apksigner not found under ~/Library/Android/sdk/build-tools/" >&2; exit 1; }
 CERTS=$("$APKSIGNER" verify --print-certs "$APK_SRC") || { echo "apksigner verification failed" >&2; exit 1; }
-echo "$CERTS" | grep -i 'certificate DN' || true
-if echo "$CERTS" | grep -qi 'Android Debug'; then
-    echo "APK is signed with the DEBUG key. Refusing to produce a release." >&2
+EXPECTED=8cbe8d9fc6f0ab28f2c9ed8bfa7c0ab69c9583219cb13ce962bdc85ac0c9d52f
+if [ "$(printf '%s\n' "$CERTS" | awk '/certificate SHA-256 digest:/ {print $NF}' | sort -u)" != "$EXPECTED" ]; then
+    echo "Unexpected APK signing certificate. Refusing to produce a release." >&2
     exit 1
 fi
 
@@ -47,6 +49,8 @@ APK=dist/Pano-android-$VERSION.apk
 ZIP=dist/Pano-mac-$VERSION.zip
 cp "$APK_SRC" "$APK"
 cp "$ZIP_SRC" "$ZIP"
+cp mac/build/appcast.xml dist/appcast.xml
 
 echo "Release signature OK."
-shasum -a 256 "$APK" "$ZIP"
+shasum -a 256 "$APK" "$ZIP" dist/appcast.xml
+sh scripts/prune-packages.sh
