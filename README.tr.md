@@ -117,9 +117,9 @@ kimlikleri gönderilmez.
   Elle denetim mobil veri kullanabilir. APK boyutu, SHA-256
   özeti, paket adı, sürümü ve imza sertifikası doğrulandıktan sonra dosya İndirilenler’e
   kaydedilir. Bildirime dokunup APK’yı açarak kurulumu başlat. Sonraki başarılı
-  kontrolde güncelleyici kendi indirdiği eski paketi temizler. **Güncellemeler**
-  bölümünden **Güncellemeleri otomatik indir** seçeneğini kapatabilir veya
-  **Şimdi denetle** ile elle kontrol edebilirsin.
+  kontrolde güncelleyici kendi indirdiği eski paketi temizler. Sağ üstteki **Oto güncelle**
+  anahtarıyla otomatik indirmeyi açıp kapatabilirsin. Elle denetlemek için bilgi
+  simgesine, ardından **Güncellemeler** ve **Şimdi denetle** seçeneklerine dokun.
 
 Otomatik internet isteklerini durdurmak için güncellemeleri **iki cihazda da** kapat.
 

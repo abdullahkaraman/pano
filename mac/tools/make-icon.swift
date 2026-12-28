@@ -1,5 +1,5 @@
 // Pano uygulama simgesini (AppIcon.icns) çizer. Kullanım:  swift mac/tools/make-icon.swift
-// Android logosuyla aynı geometri (108x108 vektör), macOS simge ızgarasına oturtulmuş:
+// Android logosuyla aynı geometri (100x100 vektör), macOS simge ızgarasına oturtulmuş:
 // 1024 px tuvalde 824 px'lik yuvarlatılmış kare, çevresinde saydam boşluk.
 import AppKit
 
@@ -31,33 +31,52 @@ func render(_ px: Int) -> Data {
     cg.translateBy(x: 0, y: CGFloat(px))
     cg.scaleBy(x: k, y: -k)
 
-    // macOS ızgarası: 824 gövde, kenarlarda 100 boşluk. Android logosunda kare x4..104 (100 birim).
-    let body = NSRect(x: 100, y: 100, width: 824, height: 824)
-    let s: CGFloat = 824 / 100
-    func X(_ v: CGFloat) -> CGFloat { 100 + (v - 4) * s }
-    func Y(_ v: CGFloat) -> CGFloat { 100 + (v - 4) * s }
+    // Android pano_cards.xml ile aynı koordinatlar. 824 px gövde ve 100 px saydam kenar.
+    cg.translateBy(x: 100, y: 100)
+    cg.scaleBy(x: 8.24, y: 8.24)
 
-    let shape = rr(body.minX, body.minY, body.width, body.height, 24 * s)
+    func surface(_ shape: NSBezierPath, _ top: UInt32, _ bottom: UInt32, depth: CGFloat) {
+        cg.saveGState()
+        cg.setShadow(offset: CGSize(width: 0, height: -depth * k * 8.24),
+                     blur: 3 * k * 8.24, color: NSColor.black.withAlphaComponent(0.35).cgColor)
+        color(bottom).setFill()
+        shape.fill()
+        cg.restoreGState()
+        cg.saveGState()
+        shape.addClip()
+        let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                                  colors: [color(top).cgColor, color(bottom).cgColor] as CFArray,
+                                  locations: nil)!
+        cg.drawLinearGradient(gradient, start: shape.bounds.origin,
+                              end: CGPoint(x: shape.bounds.midX, y: shape.bounds.maxY),
+                              options: [.drawsAfterEndLocation])
+        NSColor.white.withAlphaComponent(0.32).setStroke()
+        shape.lineWidth = 1.1
+        shape.stroke()
+        cg.restoreGState()
+    }
+
+    surface(rr(0, 0, 100, 100, 22.6), 0x38475D, 0x101927, depth: 1.5)
     cg.saveGState()
-    cg.setShadow(offset: CGSize(width: 0, height: -10), blur: 24, color: NSColor.black.withAlphaComponent(0.30).cgColor)
-    color(0x18202B).setFill()
-    shape.fill()
+    cg.translateBy(x: 44, y: 50)
+    cg.rotate(by: -15 * .pi / 180)
+    surface(rr(-23, -29, 46, 56, 9), 0xFFE061, 0xF4A000, depth: 2)
     cg.restoreGState()
 
-    color(0xF3F5F7).setFill()
-    rr(X(34), Y(35), 40 * s, 44 * s, 5 * s).fill()
-    color(0xF5C518).setFill()
-    rr(X(43), Y(29), 22 * s, 12 * s, 3 * s).fill()
-
-    color(0x18202B).setStroke()
-    for (y, x2) in [(CGFloat(53), CGFloat(66)), (62, 57)] {
-        let p = NSBezierPath()
-        p.move(to: NSPoint(x: X(42), y: Y(y)))
-        p.line(to: NSPoint(x: X(x2), y: Y(y)))
-        p.lineWidth = 3.2 * s
-        p.lineCapStyle = .round
-        p.stroke()
-    }
+    cg.translateBy(x: 57, y: 55)
+    cg.rotate(by: 9 * .pi / 180)
+    surface(rr(-23, -27, 46, 55, 9), 0xFFFFFF, 0xDFE6F1, depth: 2)
+    let arrow = NSBezierPath()
+    arrow.move(to: NSPoint(x: -13, y: 0))
+    arrow.line(to: NSPoint(x: 13, y: 0))
+    arrow.move(to: NSPoint(x: 2, y: -11))
+    arrow.line(to: NSPoint(x: 13, y: 0))
+    arrow.line(to: NSPoint(x: 2, y: 11))
+    arrow.lineWidth = 6.5
+    arrow.lineCapStyle = .round
+    arrow.lineJoinStyle = .round
+    color(0x182334).setStroke()
+    arrow.stroke()
     NSGraphicsContext.current = nil
     return rep.representation(using: .png, properties: [:])!
 }

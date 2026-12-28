@@ -12,12 +12,18 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Typeface
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.StyleSpan
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.Button
@@ -28,7 +34,7 @@ import android.widget.TextView
 import java.lang.ref.WeakReference
 import kotlin.concurrent.thread
 
-/** Tek ekran: bağlantı durumu, sıralı kurulum adımları, nasıl gönderilir. */
+/** Kaymayan tek ekran: bağlantı durumu ve eylemler. Kurulum, yardım ve güncellemeler pencerede açılır. */
 class MainActivity : Activity() {
 
     companion object {
@@ -44,11 +50,12 @@ class MainActivity : Activity() {
         }
     }
 
+    private lateinit var status: View
     private lateinit var bridge: BridgeView
     private lateinit var statusTitle: TextView
     private lateinit var statusBody: TextView
     private lateinit var setup: LinearLayout
-    private lateinit var usage: View
+    private lateinit var setupOpen: Button
     private lateinit var primary: Button
     private lateinit var secondary: Button
     private lateinit var stepPermission: View
@@ -57,6 +64,12 @@ class MainActivity : Activity() {
     private lateinit var updateStatus: TextView
     private lateinit var updateCheck: Button
 
+    // Bir kez kurulur, kapanıp açılınca içeriği (elle denetimin sonucu dahil) korunur.
+    private lateinit var setupDialog: AlertDialog
+    private lateinit var infoDialog: AlertDialog
+    private lateinit var updatesDialog: AlertDialog
+
+    private var refit = true
     private var resumed = false
     private var approvalDialog: AlertDialog? = null
     private var approvalDialogAddress: String? = null
@@ -67,22 +80,40 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         promptedPendingAddress = savedInstanceState?.getString(KEY_PROMPTED_ADDRESS)
         setContentView(R.layout.activity_main)
+        status = findViewById(R.id.status)
         bridge = findViewById(R.id.bridge)
         statusTitle = findViewById(R.id.status_title)
         statusBody = findViewById(R.id.status_body)
-        setup = findViewById(R.id.setup)
-        usage = findViewById(R.id.usage)
+        setupOpen = findViewById(R.id.setup_open)
         primary = findViewById(R.id.primary)
         secondary = findViewById(R.id.secondary)
+
+        // Dar ekranda büyük yazıyla güncelleme etiketine yer aç. Uygulama simgesi kalır.
+        val config = resources.configuration
+        if (config.screenWidthDp < 400 && config.fontScale >= 1.4f) {
+            findViewById<View>(R.id.wordmark).visibility = View.GONE
+        }
+
+        val setupView = layoutInflater.inflate(R.layout.dialog_setup, null)
+        val updatesView = layoutInflater.inflate(R.layout.dialog_updates, null)
+        setup = setupView.findViewById(R.id.setup)
+        setupDialog = panel(R.string.setup_title, setupView)
+        infoDialog = panel(R.string.info_title)
+        updatesDialog = panel(R.string.updates_title, updatesView)
+        setupOpen.setOnClickListener { setupDialog.show() }
+        findViewById<View>(R.id.info_open).setOnClickListener { infoDialog.show() }
+        infoDialog.setButton(AlertDialog.BUTTON_NEUTRAL, getString(R.string.updates_title)) { _, _ -> updatesDialog.show() }
 
         stepPermission = addStep(R.string.step_permission_title, R.string.step_permission_body, R.string.action_allow) { start() }
         stepBattery = addStep(R.string.step_battery_title, R.string.step_battery_body, R.string.action_allow) { askBattery() }
         stepTile = addStep(R.string.step_tile_title, R.string.step_tile_body, R.string.action_add) { addTile() }
 
-        updateStatus = findViewById(R.id.update_status)
-        updateCheck = findViewById(R.id.update_check)
+        updateStatus = updatesView.findViewById(R.id.update_status)
+        updateCheck = updatesView.findViewById(R.id.update_check)
         updateCheck.setOnClickListener { checkUpdate() }
-        findViewById<Switch>(R.id.update_auto).apply {
+        val autoUpdate = findViewById<Switch>(R.id.update_auto)
+        findViewById<View>(R.id.update_label).setOnClickListener { autoUpdate.performClick() }
+        autoUpdate.apply {
             isChecked = Updater.isAutomatic(context)
             showUpdateMode(isChecked)
             setOnCheckedChangeListener { _, on ->
@@ -104,6 +135,58 @@ class MainActivity : Activity() {
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             v.setPadding(base[0] + bars.left, base[1] + bars.top, base[2] + bars.right, base[3] + bars.bottom)
             insets
+        }
+
+        // Yatayda yükseklik az: durum solda, eylemler sağda.
+        if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            findViewById<LinearLayout>(R.id.main).orientation = LinearLayout.HORIZONTAL
+            status.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            findViewById<View>(R.id.actions).layoutParams =
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    gravity = Gravity.BOTTOM
+                    marginStart = base[0]
+                }
+        }
+
+        // Alan ya da metin değişince, çizimden hemen önce bir kez sığdırılır; yarım kare görünmez.
+        status.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) refit = true
+        }
+        status.viewTreeObserver.addOnPreDrawListener {
+            val fitted = !refit
+            if (refit) {
+                refit = false
+                fitStatus()
+            }
+            fitted
+        }
+    }
+
+    /** Ana ekran kaymaz: yer daralınca önce çizim, sonra ayrıntının sığmayan satırları gizlenir; tam metin yardım penceresindedir. */
+    private fun fitStatus() {
+        fun margin(view: View) = (view.layoutParams as ViewGroup.MarginLayoutParams).topMargin
+        fun height(view: View): Int {
+            view.measure(
+                View.MeasureSpec.makeMeasureSpec(status.width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            )
+            return view.measuredHeight
+        }
+        statusBody.maxLines = Int.MAX_VALUE
+        val room = status.height - margin(statusTitle) - height(statusTitle) - margin(statusBody)
+        val detail = height(statusBody)
+        bridge.visibility = if (detail + margin(bridge) + bridge.layoutParams.height <= room) View.VISIBLE else View.GONE
+        // Yazı tipinin üst ve alt boşluklarını da gerçek satır ölçüsüne kat.
+        if (detail > room) {
+            var lines = statusBody.layout.getLineForVertical(room.coerceAtLeast(0)) + 1
+            while (lines > 0) {
+                statusBody.maxLines = lines
+                if (height(statusBody) <= room) break
+                lines--
+            }
+            statusBody.visibility = if (lines > 0) View.VISIBLE else View.GONE
+        } else {
+            statusBody.visibility = View.VISIBLE
         }
     }
 
@@ -129,7 +212,22 @@ class MainActivity : Activity() {
         dismissApprovalDialog()
         forgetDialog?.dismiss()
         forgetDialog = null
+        dismissPanels()
         super.onDestroy()
+    }
+
+    private fun panel(title: Int, view: View? = null): AlertDialog =
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(view)
+            .setPositiveButton(android.R.string.ok, null)
+            .create()
+            .apply { window?.setBackgroundDrawableResource(R.drawable.bg_dialog) }
+
+    private fun dismissPanels() {
+        setupDialog.dismiss()
+        infoDialog.dismiss()
+        updatesDialog.dismiss()
     }
 
     private fun addStep(title: Int, body: Int, action: Int, onAction: () -> Unit): View {
@@ -268,7 +366,14 @@ class MainActivity : Activity() {
         bridge.state = state
         bridge.contentDescription = getString(title)
         statusTitle.setText(title)
-        statusBody.text = bodyText
+        // Bağlıyken ana ekranda ad ve gönderme ipucu durur; adresli tam kimlik yardım penceresindedir.
+        statusBody.text = if (state == BridgeView.State.CONNECTED && approved != null) {
+            getString(R.string.status_connected_tip, peerName(approved))
+        } else {
+            bodyText
+        }
+        refit = true
+        infoDialog.setMessage(infoText(getString(title), bodyText))
 
         val exempt = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         val tileAdded = ClipTileService.isAdded(this)
@@ -276,12 +381,12 @@ class MainActivity : Activity() {
         renderStep(stepBattery, exempt)
         renderStep(stepTile, tileAdded)
         val setupDone = permitted && exempt && tileAdded
-        setup.visibility = if (setupDone) View.GONE else View.VISIBLE
-        usage.visibility = if (setupDone) View.VISIBLE else View.GONE
+        if (setupDone) setupDialog.dismiss()
 
-        // İzin yokken eylem kurulum listesindeki ilk adımdır; tek ekranda tek çağrı.
+        // İzin yokken ana eylem kurulumu açar; tek ekranda tek çağrı.
+        setupOpen.visibility = if (permitted && !setupDone) View.VISIBLE else View.GONE
         when {
-            !permitted -> primary.visibility = View.GONE
+            !permitted -> showPrimary(R.string.setup_open) { setupDialog.show() }
             !running -> showPrimary(R.string.start_pano) { start() }
             !bluetoothOn -> showPrimary(R.string.turn_on_bluetooth) { enableBluetooth() }
             pending != null -> showPrimary(R.string.approve_mac) { showApprovalDialog(pending) }
@@ -298,6 +403,16 @@ class MainActivity : Activity() {
         }
 
         syncDialogs(pending, approved)
+    }
+
+    private fun infoText(title: String, body: String): CharSequence = SpannableStringBuilder().apply {
+        fun section(heading: String, text: String) {
+            if (isNotEmpty()) append("\n\n")
+            append(heading, StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE).append("\n").append(text)
+        }
+        section(title, body)
+        section(getString(R.string.info_receive_title), "${getString(R.string.status_connected_body)} ${getString(R.string.info_receive_files)}")
+        section(getString(R.string.usage_title), getString(R.string.usage_body))
     }
 
     private fun syncDialogs(pending: PeerIdentity?, approved: PeerIdentity?) {
@@ -322,6 +437,7 @@ class MainActivity : Activity() {
     private fun showApprovalDialog(candidate: PeerIdentity) {
         if (approvalDialog?.isShowing == true && approvalDialogAddress == candidate.address) return
         dismissApprovalDialog()
+        dismissPanels() // onay başka pencerenin üstüne binmesin
         promptedPendingAddress = candidate.address
         approvalDialogAddress = candidate.address
         approvalDialog = AlertDialog.Builder(this)

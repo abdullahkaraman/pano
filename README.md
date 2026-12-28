@@ -112,8 +112,8 @@ your IP address. No clipboard text, shared files or paired device IDs are sent.
   Manual checks can use mobile data. It verifies
   the APK size, SHA-256, package name, version and signing certificate before saving
   to Downloads. Tap the notification and open the APK to install. A later successful
-  check removes obsolete updater downloads. In **Updates**, turn off **Download
-  updates automatically** or select **Check now**. Debug builds cannot install a
+  check removes obsolete updater downloads. Use the **Auto-update** switch in the header.
+  To check manually, tap the info icon, then **Updates** and **Check now**. Debug builds cannot install a
   release signed with a different key.
 
 To avoid automatic internet requests, disable updates on **both** devices.

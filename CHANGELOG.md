@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [0.5.2] - 2026-12-28
+
+### Changed
+- Android keeps connection status, a sharing tip and actions on one screen.
+  Open the info icon for device details, sending instructions and manual updates.
+  The automatic download switch is in the header.
+- New matching application icons on Android and macOS.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added
