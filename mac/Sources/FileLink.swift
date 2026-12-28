@@ -4,7 +4,7 @@ import Network
 private let connectTimeout: TimeInterval = 4
 private let ioTimeout: TimeInterval = 30
 
-enum TransferError: Error { case unreachable, failed }
+enum TransferError: Error { case unreachable, failed, policy }
 
 /// Bir ağ geri çağrısını süre sınırıyla bekler.
 private final class Waiter: @unchecked Sendable {
@@ -35,7 +35,8 @@ final class FileLink {
 
     init(hosts: [String], port: UInt16, key: Data) throws {
         var found: NWConnection?
-        for host in hosts.compactMap({ IPv4Address($0) }) where found == nil {
+        for host in hosts.prefix(8).compactMap({ IPv4Address($0) }) where found == nil {
+            guard allowsFileEndpoint(host.rawValue, port: port) else { continue }
             found = FileLink.connect(host, port)
         }
         guard let found else { throw TransferError.unreachable }
@@ -89,8 +90,7 @@ final class FileLink {
         guard let reply = try rx.open(readRecord(), last: false), reply == Data("ok".utf8) else { throw TransferError.failed }
     }
 
-    /// `size` negatifse bilinmiyor.
-    func receive(into file: FileHandle, size: Int64, progress: (Int64) -> Void) throws {
+    func receive(into file: FileHandle, incoming: IncomingFile, progress: (Int64) -> Void) throws {
         var total: Int64 = 0
         var last = false
         while !last {
@@ -98,12 +98,11 @@ final class FileLink {
                 let record = try rx.openData(readRecord())
                 last = record.last
                 total += Int64(record.plain.count)
-                guard size < 0 || total <= size else { throw TransferError.failed }
+                guard incoming.permits(total: total, last: last) else { throw TransferError.failed }
                 try file.write(contentsOf: record.plain)
             }
             progress(total)
         }
-        guard size < 0 || total == size else { throw TransferError.failed }
     }
 
     /// Dosya kaydedildi: "ok" yollar, bağlantı kesilmeden ulaşsın diye telefonun kapatmasını bekler.

@@ -38,8 +38,11 @@ Arayüz (menü çubuğu, telefon ekranları, bildirimler) cihazın diline uyar: 
 
 ### Hazır sürümden
 
-1. [Sürümler sayfasından](https://github.com/abdullahkaraman/pano/releases)
+1. [Sürümler sayfasından](https://github.com/iyigirisim/pano/releases)
    `Pano-mac-<sürüm>.zip` ve `Pano-android-<sürüm>.apk` dosyalarını indir.
+   Açmadan önce her dosya için `shasum -a 256` çıktısını GitHub'daki SHA-256 ile
+   karşılaştır. Eşleşmiyorsa kurulumu durdur. Bu kontrol indirilen dosyayı GitHub'daki
+   kopyayla karşılaştırır. Mac'in ad-hoc imzası yayıncının kimliğini doğrulamaz.
 2. **Mac:** zip'i aç, `Pano.app`'i `/Applications` klasörüne taşı. Uygulama ad-hoc imzalı
    ve noter onaylı (notarized) değil; bunun için ücretli bir Apple Developer hesabı
    gerekiyor. Bu yüzden macOS ilk açılışta izin vermez. `Pano.app`'e sağ tıkla, **Aç**'ı
@@ -48,7 +51,8 @@ Arayüz (menü çubuğu, telefon ekranları, bildirimler) cihazın diline uyar: 
    Gatekeeper'ı topyekûn kapatma. İndirilmiş bir dosyaya güvenmek istemiyorsan kaynaktan
    kendin derle.
 3. **Android:** APK'yı telefonda aç; istenirse tarayıcına ya da dosya yöneticine bilinmeyen
-   kaynaklardan kurulum izni ver.
+   kaynaklardan kurulum izni ver. Android güncellemeyi reddederse kurulu uygulamayı
+   silmeden [imza sertifikasını kontrol et](RELEASING.md#verify-downloads).
 
 ### Kaynaktan derleme
 
@@ -77,8 +81,10 @@ Ya da `android/app/build/outputs/apk/debug/app-debug.apk` dosyasını elle kur.
 2. **Telefon:** Pano'yu aç, **Başlat**'a dokun, izinleri ver, sonra **Pil kısıtlamasını
    kaldır**'a dokunup onayla.
 3. **Eşleşme:** ilk bağlantıda iki cihazda da Bluetooth eşleşme onayı çıkar. İkisinde de
-   onayla. Bu, işletim sisteminin olağan Bluetooth eşleşmesidir; karakteristikler şifreli
-   olduğu için kendiliğinden tetiklenir.
+   kod gösteriliyorsa eşleştiğini kontrol edip onayla. Ardından telefonda Pano'yu
+   açıp Mac'i onayla. Yeniden bağlandığında Mac'teki pencereden telefona izin ver.
+   Yalnız kendin başlattığın bağlantıya izin ver. İki uygulama da tek cihazı hatırlar.
+   Güncelleme öncesindeki Bluetooth eşleşmesi tek başına erişim sağlamaz.
 4. **Hızlı ayarlar kutucuğu:** bildirim panelini iki kez aşağı çek, düzenle (kalem)
    düğmesine dokun, **Pano** kutucuğunu üstteki alana sürükle.
 5. **Paylaş menüsü:** herhangi bir uygulamada metni ya da dosyayı paylaş, **Mac'e gönder**'i seç.
@@ -95,6 +101,10 @@ uygulamalar" listesine ekle.
 
 ## Gizlilik
 
+**Sürüm bilgisi.** 0.3.0 ve öncesinde uygulama içi cihaz onayı, metin kalıbı filtresi
+ve aşağıdaki dosya kabul kısıtları yoktur. İki uygulamayı birlikte güncelle.
+Eski sürümlerde hassas bilgi kopyalamadan önce otomatik göndermeyi kapat.
+
 - Sunucu yok. Pano metni Mac ile telefon arasında doğrudan Bluetooth üzerinden gider.
 - Dosya baytları yerel ağdan, ortak Wi-Fi yoksa VPN'den gider. Her dosya için yeni bir
   anahtarla (AES-256-GCM) şifrelenir. Anahtar şifreli Bluetooth bağlantısından gider.
@@ -102,11 +112,22 @@ uygulamalar" listesine ekle.
   her ağ bağlantısı için bu izni şart koşar. Pano başka hiçbir yere bağlanmaz.
 - Mac'te, parola yöneticilerinin gizli, geçici ya da otomatik üretilmiş diye işaretlediği
   pano içeriği hiçbir zaman gönderilmez.
-- Bluetooth bağlantısı eşleşmeyle (LE Secure Connections) şifrelenir.
+- Mac, yaygın API anahtarı, erişim belirteci ve özel anahtar biçimlerini yerel olarak
+  kontrol eder. Bir eşleşme varsa metnin tamamı atlanır. **Panoyu şimdi gönder** de
+  aynı kontrolü uygular. Filtre her sırrı tanıyamaz ve bazen örnek kodu da engelleyebilir.
+  Dosya içeriği ve telefondan gelen metin bu kontrolden geçmez.
+- Bu kontroller için iki uygulamayı da güncelle. Pano şifreli Bluetooth bağlantısını
+  kullanır ve her iki tarafta sistemin verdiği cihaz kimliğini saklar. Cihaz değiştirmek
+  için iki tarafta da Pano'dan eski cihazı unut, uygulamaları yeniden açıp kurulumu
+  tekrarla. Güvenmediğin cihazın Bluetooth eşleşmesini de sistem ayarlarından kaldır.
 
 ## Bilinen sınırlar
 
 - Pano metni en fazla 256 KiB.
+- Aynı anda en fazla iki dosya alınır. Dosya başına sınır 1 GiB.
+  Yalnız [listedeki uzantılar](PROTOCOL.md#dosya-kabulü) otomatik kaydedilir.
+  Gizli dosyalar, kurulum paketleri, betikler ve arşivler kapsam dışı.
+  Uzantı kontrolü içeriği doğrulamaz. Yalnız beklediğin dosyaları aç.
 - Cihazları birbirinden yalıtan misafir ya da ofis Wi-Fi ağları ve bazı VPN'ler dosya
   aktarımını engeller.
 - Mac uygulaması noter onaylı değil; yukarıdaki Kurulum bölümüne bak.

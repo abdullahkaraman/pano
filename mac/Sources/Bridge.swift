@@ -12,22 +12,73 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     var onState: ((String, Bool) -> Void)?
     var onReceive: ((String) -> Void)?
     var onControl: (([String: Any]) -> Void)?
+    /// Onay bekleyen telefon var; kim olduğu `candidate`'ta.
+    var onCandidate: (() -> Void)?
 
+    private(set) var candidate: PeerCandidate?
+    private var trust = PeerTrust()
     private var central: CBCentralManager!
     private var peripheral: CBPeripheral?
     private var toPhone: CBCharacteristic?
+    private var toMac: CBCharacteristic?
     private var ready = false
     private var phoneFiles = false // telefon dosya aktarımını destekliyor
     private var inbox = Reassembler()
     private var outQueue: [Data] = []
     private var writing = false
-    private let phoneKey = "phoneID"
 
     override init() {
         super.init()
         central = CBCentralManager(delegate: self, queue: .main)
         Timer.scheduledTimer(withTimeInterval: beatInterval, repeats: true) { [weak self] _ in self?.beat() }
     }
+
+    // MARK: Onay
+
+    var hasTrustedPhone: Bool { trust.isPinned }
+
+    /// Veri alışverişine açık telefon: bağlı, onaylı ve abone olunmuş.
+    private var livePhone: CBPeripheral? {
+        guard ready, let p = peripheral, p.state == .connected, trust.isApproved(p.identifier) else { return nil }
+        return p
+    }
+
+    /// Yalnız hâlâ bağlı olan ve kullanıcıya gösterilen telefonu onaylar.
+    func approve(_ id: UUID) {
+        guard let p = peripheral, p.state == .connected, p.identifier == id,
+              candidate?.id == id, trust.approve(id) else { return }
+        relink(p) // baştan abone olur: iki tarafın çerçevesi de temiz başlar
+    }
+
+    /// Bu oturumda bir daha bağlanmaz, başka telefon aramayı sürdürür.
+    func decline(_ id: UUID) {
+        trust.decline(id)
+        guard let p = peripheral, p.identifier == id else { return }
+        drop(p)
+        scan(adopt: true)
+    }
+
+    /// Onayı siler ve bağlantıyı keser. Dosya kuyruğu yeni telefona geçmesin diye ardından uygulama kapanmalı.
+    func forget() {
+        trust.forget()
+        if let p = peripheral { drop(p) }
+    }
+
+    private func drop(_ p: CBPeripheral) {
+        peripheral = nil // geç gelen olayları artık yok sayılır
+        reset()
+        central.cancelPeripheralConnection(p)
+    }
+
+    /// Eşleşti ama onaysız: aboneliği bırakır ki onaya kadar telefon da veri göndermesin.
+    private func hold(_ p: CBPeripheral, _ ch: CBCharacteristic) {
+        p.setNotifyValue(false, for: ch)
+        candidate = PeerCandidate(id: p.identifier, name: peerDisplayName(p.name))
+        report(NSLocalizedString("status.awaiting_approval", comment: ""))
+        onCandidate?()
+    }
+
+    // MARK: Gönderme
 
     /// Kuyruğa alındıysa nil, alınmadıysa sebep döner.
     @discardableResult
@@ -37,7 +88,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     /// Dosya gönderilemiyorsa sebebi.
     var fileBlocker: String? {
-        if !ready { return NSLocalizedString("send.phone_not_connected", comment: "") }
+        if livePhone == nil { return NSLocalizedString("send.phone_not_connected", comment: "") }
         return phoneFiles ? nil : NSLocalizedString("file.phone_too_old", comment: "")
     }
 
@@ -52,7 +103,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     private func enqueue(_ text: String, control: Bool) -> String? {
-        guard ready, let p = peripheral else { return NSLocalizedString("send.phone_not_connected", comment: "") }
+        guard let p = livePhone else { return NSLocalizedString("send.phone_not_connected", comment: "") }
         let size = max(20, p.maximumWriteValueLength(for: .withoutResponse))
         guard let chunks = frame(text, chunkSize: size, control: control) else { return NSLocalizedString("send.text_too_long", comment: "") }
         outQueue.append(contentsOf: chunks)
@@ -61,7 +112,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     private func pump() {
-        guard !writing, let p = peripheral, let ch = toPhone, let next = outQueue.first else { return }
+        guard !writing, let p = livePhone, let ch = toPhone, let next = outQueue.first else { return }
         writing = true
         p.writeValue(next, for: ch, type: .withResponse)
     }
@@ -81,13 +132,14 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         guard central.state == .poweredOn else { return }
         report(NSLocalizedString("status.searching", comment: ""))
         central.scanForPeripherals(withServices: [serviceUUID])
-        if adopt, let id = UserDefaults.standard.string(forKey: phoneKey).flatMap(UUID.init(uuidString:)),
+        if adopt, let id = trust.reconnectID,
            let known = central.retrievePeripherals(withIdentifiers: [id]).first {
             attach(known)
         }
     }
 
     private func attach(_ p: CBPeripheral) {
+        reset() // önceki telefonun kuyruğu ve onay isteği buna geçmesin
         peripheral = p
         p.delegate = self
         central.connect(p)
@@ -102,7 +154,9 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     private func reset() {
+        candidate = nil
         toPhone = nil
+        toMac = nil
         ready = false
         phoneFiles = false
         inbox.reset()
@@ -124,6 +178,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral,
                         advertisementData: [String: Any], rssi: NSNumber) {
+        guard trust.mayConnect(p.identifier) else { return }
         if let current = peripheral, current.state != .disconnected {
             guard current.state == .connecting, current.identifier != p.identifier else { return }
             c.cancelPeripheralConnection(current) // bilinen telefon yok, başkası bulundu
@@ -133,6 +188,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
+        guard p == peripheral else { return }
         c.stopScan()
         p.discoverServices([serviceUUID])
     }
@@ -159,6 +215,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
+        guard p == peripheral else { return }
         guard let s = p.services?.first(where: { $0.uuid == serviceUUID }) else {
             central.cancelPeripheralConnection(p); return
         }
@@ -166,32 +223,43 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor s: CBService, error: Error?) {
+        guard p == peripheral else { return }
         let chars = s.characteristics ?? []
         guard let w = chars.first(where: { $0.uuid == toPhoneUUID }),
               let n = chars.first(where: { $0.uuid == toMacUUID }) else {
             central.cancelPeripheralConnection(p); return
         }
         toPhone = w
+        toMac = n
         phoneFiles = chars.contains { $0.uuid == filesUUID } // eski telefonda yok, metin yine çalışır
         // Şifreli CCCD: ilk seferde macOS ve Android eşleşme onayı ister.
         p.setNotifyValue(true, for: n)
     }
 
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor ch: CBCharacteristic, error: Error?) {
+        guard p == peripheral, p.state == .connected, ch === toMac else { return }
         if let error {
+            reset()
             report(String(format: NSLocalizedString("status.pairing_failed", comment: ""), error.localizedDescription))
             central.cancelPeripheralConnection(p)
             return
         }
-        ready = ch.isNotifying
-        if ready { UserDefaults.standard.set(p.identifier.uuidString, forKey: phoneKey) }
-        report(ready ? NSLocalizedString("status.connected", comment: "") : NSLocalizedString("status.link_not_ready", comment: ""), connected: ready)
+        if candidate != nil { return } // aboneliği `hold` bıraktı, onay bekleniyor
+        guard ch.isNotifying else {
+            reset()
+            report(NSLocalizedString("status.link_not_ready", comment: ""))
+            central.cancelPeripheralConnection(p)
+            return
+        }
+        guard trust.isApproved(p.identifier) else { hold(p, ch); return }
+        ready = true
+        report(NSLocalizedString("status.connected", comment: ""), connected: true)
         if phoneFiles { sendControl(["t": "hello"]) }
         pump()
     }
 
     func peripheral(_ p: CBPeripheral, didUpdateValueFor ch: CBCharacteristic, error: Error?) {
-        guard error == nil, ch.uuid == toMacUUID, let value = ch.value else { return }
+        guard p == livePhone, ch === toMac, error == nil, let value = ch.value else { return }
         for message in inbox.feed(value) {
             switch message {
             case .text(let text):
@@ -204,6 +272,7 @@ final class Bridge: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     func peripheral(_ p: CBPeripheral, didWriteValueFor ch: CBCharacteristic, error: Error?) {
+        guard p == peripheral, ch === toPhone else { return } // eski bağlantının yazması kuyruğu ilerletmesin
         if error != nil { relink(p); return }
         writing = false
         if !outQueue.isEmpty { outQueue.removeFirst() }

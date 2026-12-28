@@ -24,6 +24,7 @@ final class Transfers {
     private var sending = false
     private var waiting: Offer? // telefonun "ready" yanıtı bekleniyor
     private var active: [String: Int] = [:]
+    private var receiving = Set<String>()
 
     init(bridge: Bridge) {
         self.bridge = bridge
@@ -46,7 +47,7 @@ final class Transfers {
     }
 
     private func handle(_ message: [String: Any]) {
-        let id = message["id"] as? String ?? ""
+        guard let id = message["id"] as? String, UUID(uuidString: id) != nil else { return }
         switch message["t"] as? String {
         case "ready":
             guard let offer = waiting, offer.id == id else { return }
@@ -55,7 +56,9 @@ final class Transfers {
         case "fail":
             guard let offer = waiting, offer.id == id else { return }
             waiting = nil
-            finishSend(offer.id, offer.name, error: message["reason"] as? String == "no_wifi" ? .unreachable : .failed)
+            let reason = message["reason"] as? String
+            let error: TransferError = reason == "policy" ? .policy : (reason == "no_wifi" ? .unreachable : .failed)
+            finishSend(offer.id, offer.name, error: error)
         case "offer":
             receive(id, message)
         default:
@@ -146,16 +149,25 @@ final class Transfers {
             bridge.sendControl(["t": "fail", "id": id, "reason": "error"])
             return
         }
-        let name = sanitizeName(message["name"] as? String ?? "")
-        let size = (message["size"] as? NSNumber)?.int64Value ?? -1
+        guard receiving.count < 2, !receiving.contains(id), active[id] == nil,
+              let name = message["name"] as? String,
+              let number = message["size"] as? NSNumber,
+              ["i", "s", "q", "l"].contains(String(cString: number.objCType)),
+              let incoming = IncomingFile(name: name, size: number.int64Value) else {
+            bridge.sendControl(["t": "fail", "id": id, "reason": "policy"])
+            return
+        }
         let port = self.port(message)
+        let size = incoming.size
+        receiving.insert(id)
         setProgress(id, size > 0 ? 0 : -1)
         let progress = progressReporter(id, size: size)
         run({ () throws -> URL in
             let link = try FileLink(hosts: hosts, port: port, key: key)
             defer { link.close() }
-            return try save(from: link, name: name, size: size, progress: progress)
+            return try save(from: link, incoming: incoming, progress: progress)
         }, then: { result in
+            self.receiving.remove(id)
             self.setProgress(id, nil)
             switch result {
             case .success(let url):
@@ -186,6 +198,7 @@ final class Transfers {
         switch error {
         case .unreachable: return NSLocalizedString("file.no_wifi", comment: "")
         case .failed: return NSLocalizedString("file.failed", comment: "")
+        case .policy: return NSLocalizedString("file.policy", comment: "")
         }
     }
 
@@ -208,17 +221,17 @@ final class Transfers {
 }
 
 /// Gizli geçici dosyaya alır, tamamlanınca İndirilenler'de boş bir ada taşır.
-private func save(from link: FileLink, name: String, size: Int64, progress: (Int64) -> Void) throws -> URL {
+private func save(from link: FileLink, incoming: IncomingFile, progress: (Int64) -> Void) throws -> URL {
     let fm = FileManager.default
     let folder = try fm.url(for: .downloadsDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
     let temp = folder.appendingPathComponent(".pano-\(UUID().uuidString).part")
-    guard fm.createFile(atPath: temp.path, contents: nil) else { throw TransferError.failed }
+    guard fm.createFile(atPath: temp.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw TransferError.failed }
     defer { try? fm.removeItem(at: temp) } // taşındıysa etkisiz
     let file = try FileHandle(forWritingTo: temp)
     defer { try? file.close() }
-    try link.receive(into: file, size: size, progress: progress)
+    try link.receive(into: file, incoming: incoming, progress: progress)
     try file.close()
-    let saved = try moveToFreeName(temp, folder: folder, name: name)
+    let saved = try moveToFreeName(temp, folder: folder, name: incoming.name)
     try? link.confirm() // dosya artık yerinde; yanıt gitmese de silinmez
     return saved
 }

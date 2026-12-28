@@ -4,6 +4,7 @@
 "menu.launch_at_login" = "Girişte başlat";
 "menu.quit" = "Çık";
 "status.nothing_to_send" = "Panoda gönderilecek metin yok";
+"status.private_text" = "Metin hassas bilgi içerebileceği için gönderilmedi.";
 "status.login_failed" = "Girişte başlatma ayarlanamadı";
 "status.searching" = "Telefon aranıyor…";
 "status.bluetooth_off" = "Bluetooth kapalı";
@@ -23,4 +24,16 @@
 "file.no_wifi" = "Mac ve telefon aynı Wi-Fi ya da VPN ağında değil";
 "file.no_folders" = "Klasör gönderilemez";
 "file.failed" = "Dosya aktarılamadı";
+"file.policy" = "Telefon dosyayı reddetti. Adı, uzantıyı, 1 GiB sınırını ve süren aktarımları kontrol et.";
 "drop.send" = "Telefona gönder";
+"menu.forget_phone" = "Telefonu unut…";
+"status.awaiting_approval" = "Yeni telefon onay bekliyor";
+"peer.unnamed" = "Adsız telefon";
+"peer.approve_title" = "“%@” Pano'ya bağlansın mı?";
+"peer.approve_info" = "Bu Mac'teki kimliği: %@\n\nKopyalanan metinler ve dosyalar bu telefonla paylaşılacak. Yalnız kendi telefonunsa izin ver. İzin vermezsen Pano yeniden açılana kadar yok sayılır.";
+"peer.approve" = "İzin Ver";
+"peer.decline" = "İzin Verme";
+"peer.forget_title" = "Onaylı telefon unutulsun mu?";
+"peer.forget_info" = "Pano bağlantıyı kesip kapanacak. Süren dosya aktarımı iptal edilir. Yeni bir telefon onaylamak için Pano'yu yeniden aç.";
+"peer.forget" = "Unut ve Çık";
+"peer.cancel" = "Vazgeç";

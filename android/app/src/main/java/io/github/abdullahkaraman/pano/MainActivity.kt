@@ -3,6 +3,7 @@ package io.github.abdullahkaraman.pano
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.StatusBarManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
@@ -28,6 +29,7 @@ import android.widget.TextView
 class MainActivity : Activity() {
 
     companion object {
+        private const val KEY_PROMPTED_ADDRESS = "prompted_pending_address"
         private val PERMISSIONS = arrayOf(
             Manifest.permission.BLUETOOTH_ADVERTISE,
             Manifest.permission.BLUETOOTH_CONNECT,
@@ -50,8 +52,15 @@ class MainActivity : Activity() {
     private lateinit var stepBattery: View
     private lateinit var stepTile: View
 
+    private var resumed = false
+    private var approvalDialog: AlertDialog? = null
+    private var approvalDialogAddress: String? = null
+    private var forgetDialog: AlertDialog? = null
+    private var promptedPendingAddress: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        promptedPendingAddress = savedInstanceState?.getString(KEY_PROMPTED_ADDRESS)
         setContentView(R.layout.activity_main)
         bridge = findViewById(R.id.bridge)
         statusTitle = findViewById(R.id.status_title)
@@ -64,11 +73,6 @@ class MainActivity : Activity() {
         stepPermission = addStep(R.string.step_permission_title, R.string.step_permission_body, R.string.action_allow) { start() }
         stepBattery = addStep(R.string.step_battery_title, R.string.step_battery_body, R.string.action_allow) { askBattery() }
         stepTile = addStep(R.string.step_tile_title, R.string.step_tile_body, R.string.action_add) { addTile() }
-
-        secondary.setOnClickListener {
-            stopService(Intent(this, BridgeService::class.java))
-            render()
-        }
 
         // Açık temada sistem çubuğu simgeleri koyu olmalı.
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -85,15 +89,29 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_PROMPTED_ADDRESS, promptedPendingAddress)
+    }
+
     override fun onResume() {
         super.onResume()
+        resumed = true
         BridgeService.onChange = ::render
         render()
     }
 
     override fun onPause() {
+        resumed = false
         BridgeService.onChange = null
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        dismissApprovalDialog()
+        forgetDialog?.dismiss()
+        forgetDialog = null
+        super.onDestroy()
     }
 
     private fun addStep(title: Int, body: Int, action: Int, onAction: () -> Unit): View {
@@ -162,21 +180,56 @@ class MainActivity : Activity() {
 
     private fun render() {
         val permitted = hasPermissions(this)
-        val running = BridgeService.instance != null
+        val running = BridgeService.isRunning
         val bluetoothOn = getSystemService(BluetoothManager::class.java).adapter?.isEnabled == true
         val connected = BridgeService.isConnected
+        val approved = BridgeService.approvedPeer(this)
+        val pending = if (permitted && running && bluetoothOn && approved == null) BridgeService.pendingPeer() else null
 
-        val (state, title, body) = when {
-            !permitted -> Triple(BridgeView.State.OFF, R.string.status_permission_title, R.string.status_permission_body)
-            !running -> Triple(BridgeView.State.OFF, R.string.status_off_title, R.string.status_off_body)
-            !bluetoothOn -> Triple(BridgeView.State.OFF, R.string.status_bt_off_title, R.string.status_bt_off_body)
-            connected -> Triple(BridgeView.State.CONNECTED, R.string.status_connected_title, R.string.status_connected_body)
-            else -> Triple(BridgeView.State.WAITING, R.string.status_waiting_title, R.string.status_waiting_body)
+        val state: BridgeView.State
+        val title: Int
+        val bodyText: String
+        when {
+            !permitted -> {
+                state = BridgeView.State.OFF
+                title = R.string.status_permission_title
+                bodyText = getString(R.string.status_permission_body)
+            }
+            !running -> {
+                state = BridgeView.State.OFF
+                title = R.string.status_off_title
+                bodyText = getString(R.string.status_off_body)
+            }
+            !bluetoothOn -> {
+                state = BridgeView.State.OFF
+                title = R.string.status_bt_off_title
+                bodyText = getString(R.string.status_bt_off_body)
+            }
+            connected && approved != null -> {
+                state = BridgeView.State.CONNECTED
+                title = R.string.status_connected_title
+                bodyText = getString(R.string.status_connected_peer_body, peerName(approved), approved.address)
+            }
+            pending != null -> {
+                state = BridgeView.State.WAITING
+                title = R.string.status_approval_title
+                bodyText = getString(R.string.status_approval_body, peerName(pending), pending.address)
+            }
+            approved != null -> {
+                state = BridgeView.State.WAITING
+                title = R.string.status_waiting_title
+                bodyText = getString(R.string.status_waiting_approved_body, peerName(approved), approved.address)
+            }
+            else -> {
+                state = BridgeView.State.WAITING
+                title = R.string.status_waiting_title
+                bodyText = getString(R.string.status_waiting_body)
+            }
         }
         bridge.state = state
         bridge.contentDescription = getString(title)
         statusTitle.setText(title)
-        statusBody.setText(body)
+        statusBody.text = bodyText
 
         val exempt = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         val tileAdded = ClipTileService.isAdded(this)
@@ -192,15 +245,97 @@ class MainActivity : Activity() {
             !permitted -> primary.visibility = View.GONE
             !running -> showPrimary(R.string.start_pano) { start() }
             !bluetoothOn -> showPrimary(R.string.turn_on_bluetooth) { enableBluetooth() }
+            pending != null -> showPrimary(R.string.approve_mac) { showApprovalDialog(pending) }
+            approved != null -> showPrimary(R.string.forget_mac) { showForgetDialog(approved) }
             else -> primary.visibility = View.GONE
         }
-        secondary.visibility = if (running) View.VISIBLE else View.GONE
-        secondary.setText(R.string.stop_pano)
+        when {
+            running -> showSecondary(R.string.stop_pano) {
+                stopService(Intent(this, BridgeService::class.java))
+                render()
+            }
+            approved != null -> showSecondary(R.string.forget_mac) { showForgetDialog(approved) }
+            else -> secondary.visibility = View.GONE
+        }
+
+        syncDialogs(pending, approved)
     }
+
+    private fun syncDialogs(pending: PeerIdentity?, approved: PeerIdentity?) {
+        if (approved == null && forgetDialog?.isShowing == true) {
+            forgetDialog?.dismiss()
+            forgetDialog = null
+        }
+        if (pending == null) {
+            dismissApprovalDialog()
+            promptedPendingAddress = null
+            return
+        }
+        if (approvalDialog?.isShowing == true && approvalDialogAddress != pending.address) {
+            dismissApprovalDialog()
+        }
+        // Aynı bekleyen aday için Mac yeniden denemelerinde tekrar tekrar pencere açılmaz.
+        if (resumed && approvalDialog?.isShowing != true && promptedPendingAddress != pending.address) {
+            showApprovalDialog(pending)
+        }
+    }
+
+    private fun showApprovalDialog(candidate: PeerIdentity) {
+        if (approvalDialog?.isShowing == true && approvalDialogAddress == candidate.address) return
+        dismissApprovalDialog()
+        promptedPendingAddress = candidate.address
+        approvalDialogAddress = candidate.address
+        approvalDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.approval_dialog_title)
+            .setMessage(getString(R.string.approval_dialog_body, peerName(candidate), candidate.address))
+            .setPositiveButton(R.string.action_approve) { _, _ ->
+                BridgeService.instance?.approvePending(candidate.address)
+                render()
+            }
+            .setNegativeButton(R.string.action_reject) { _, _ ->
+                BridgeService.instance?.rejectPending(candidate.address)
+                render()
+            }
+            .setOnDismissListener {
+                approvalDialog = null
+                approvalDialogAddress = null
+            }
+            .show()
+    }
+
+    private fun showForgetDialog(peer: PeerIdentity) {
+        if (forgetDialog?.isShowing == true) return
+        forgetDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.forget_dialog_title)
+            .setMessage(getString(R.string.forget_dialog_body, peerName(peer), peer.address))
+            .setPositiveButton(R.string.action_forget) { _, _ ->
+                promptedPendingAddress = null
+                BridgeService.forgetPeer(this)
+                render()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener { forgetDialog = null }
+            .show()
+    }
+
+    private fun dismissApprovalDialog() {
+        approvalDialog?.dismiss()
+        approvalDialog = null
+        approvalDialogAddress = null
+    }
+
+    private fun peerName(peer: PeerIdentity): String =
+        peer.name ?: getString(R.string.unknown_mac)
 
     private fun showPrimary(text: Int, onClick: () -> Unit) {
         primary.visibility = View.VISIBLE
         primary.setText(text)
         primary.setOnClickListener { onClick() }
+    }
+
+    private fun showSecondary(text: Int, onClick: () -> Unit) {
+        secondary.visibility = View.VISIBLE
+        secondary.setText(text)
+        secondary.setOnClickListener { onClick() }
     }
 }

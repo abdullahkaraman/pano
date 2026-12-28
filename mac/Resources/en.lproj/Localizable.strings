@@ -4,6 +4,7 @@
 "menu.launch_at_login" = "Launch at login";
 "menu.quit" = "Quit";
 "status.nothing_to_send" = "No text on the clipboard to send";
+"status.private_text" = "Text may contain sensitive information and was not sent.";
 "status.login_failed" = "Could not change launch at login";
 "status.searching" = "Searching for phone…";
 "status.bluetooth_off" = "Bluetooth is off";
@@ -23,4 +24,16 @@
 "file.no_wifi" = "Mac and phone are not on the same Wi-Fi or VPN";
 "file.no_folders" = "Folders are not supported";
 "file.failed" = "File transfer failed";
+"file.policy" = "Phone declined the file. Check the name, extension, 1 GiB limit and active transfers.";
 "drop.send" = "Send to phone";
+"menu.forget_phone" = "Forget phone…";
+"status.awaiting_approval" = "New phone is waiting for approval";
+"peer.unnamed" = "Unnamed phone";
+"peer.approve_title" = "Allow “%@” to connect to Pano?";
+"peer.approve_info" = "Identifier on this Mac: %@\n\nCopied text and files will be shared with this phone. Allow it only if it is yours. If you don't allow it, it is ignored until Pano restarts.";
+"peer.approve" = "Allow";
+"peer.decline" = "Don't Allow";
+"peer.forget_title" = "Forget the approved phone?";
+"peer.forget_info" = "Pano will disconnect and quit. Any file transfer in progress is cancelled. Open Pano again to approve a phone.";
+"peer.forget" = "Forget and Quit";
+"peer.cancel" = "Cancel";

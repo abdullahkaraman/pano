@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="file_policy">Mac declined the file. Check the name, extension, 1 GiB limit and active transfers.</string>
     <string name="app_name" translatable="false">Pano</string>
     <string name="connected_to_mac">Connected to Mac</string>
     <string name="channel_name">Pano connection</string>
     <string name="notif_bluetooth_off">Bluetooth is off</string>
     <string name="notif_waiting_for_mac">Waiting for Mac</string>
+    <string name="notif_approval_needed">Approve your Mac in Pano</string>
+    <string name="unknown_mac">Unknown Mac</string>
     <string name="send_to_mac">Send to Mac</string>
     <string name="tile_not_connected">Not connected</string>
     <string name="clipboard_empty">Clipboard is empty</string>
@@ -28,8 +31,12 @@
     <string name="status_bt_off_body">Turn it on to reach your Mac.</string>
     <string name="status_waiting_title">Looking for your Mac</string>
     <string name="status_waiting_body">Open Pano on your Mac and keep it within about 10 metres. The first time, both devices ask you to confirm pairing.</string>
+    <string name="status_waiting_approved_body">Waiting for %1$s (%2$s). Open Pano on your Mac and keep it within about 10 metres.</string>
+    <string name="status_approval_title">Approve this Mac?</string>
+    <string name="status_approval_body">%1$s (%2$s) wants to connect. Approve it only if this is your Mac.</string>
     <string name="status_connected_title">Connected to your Mac</string>
     <string name="status_connected_body">What you copy on your Mac is ready to paste here.</string>
+    <string name="status_connected_peer_body">%1$s (%2$s). What you copy on your Mac is ready to paste here.</string>
     <string name="setup_title">Setup</string>
     <string name="step_permission_title">Allow Bluetooth</string>
     <string name="step_permission_body">Pano uses it to reach your Mac.</string>
@@ -45,4 +52,13 @@
     <string name="start_pano">Start Pano</string>
     <string name="stop_pano">Stop Pano</string>
     <string name="turn_on_bluetooth">Turn on Bluetooth</string>
+    <string name="approve_mac">Approve Mac</string>
+    <string name="forget_mac">Forget Mac</string>
+    <string name="approval_dialog_title">Approve this Mac?</string>
+    <string name="approval_dialog_body">%1$s\n%2$s\n\nApprove only if this is your Mac. After approval, Pano will accept this Mac automatically when it reconnects.</string>
+    <string name="action_approve">Approve</string>
+    <string name="action_reject">Reject</string>
+    <string name="forget_dialog_title">Forget this Mac?</string>
+    <string name="forget_dialog_body">%1$s\n%2$s\n\nThis closes the connection, stops any active file transfers, and stops Pano so you can approve another Mac next.</string>
+    <string name="action_forget">Forget</string>
 </resources>

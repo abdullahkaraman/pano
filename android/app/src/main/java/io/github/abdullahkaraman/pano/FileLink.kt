@@ -89,18 +89,17 @@ class FileLink private constructor(private val socket: Socket, private val rx: R
         if (!rx.open(readRecord(input), last = false).contentEquals(OK)) throw IOException("not confirmed")
     }
 
-    fun receive(file: OutputStream, size: Long, progress: (Long) -> Unit) {
+    fun receive(file: OutputStream, incoming: IncomingFile, progress: (Long) -> Unit) {
         var total = 0L
         var last = false
         while (!last) {
             val (plain, isLast) = rx.openData(readRecord(input))
             last = isLast
             total += plain.size
-            if (size >= 0 && total > size) throw IOException("too long")
+            if (!incoming.permits(total, last)) throw IOException("invalid file size")
             file.write(plain)
             progress(total)
         }
-        if (size >= 0 && total != size) throw IOException("too short")
     }
 
     /** Dosya kaydedildi. */

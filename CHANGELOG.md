@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-28
+
+### Changed
+- Update both apps. After Bluetooth pairing, approve your Mac in Pano on Android,
+  then allow your phone on the Mac. Each app remembers one device. To switch,
+  forget the old device on both sides and repeat setup.
+- The Mac skips clipboard text matching common API keys, tokens and private keys,
+  including manual sends. The filter can miss secrets and does not inspect files.
+- Automatic file receipt now allows selected media, document and data extensions,
+  up to 1 GiB per file and two simultaneous incoming transfers. Extensions do
+  not verify contents. See [file policy](PROTOCOL.md#dosya-kabulü).
+- File connections use private, link-local or shared IPv4 addresses, including
+  Tailscale addresses. VPNs using public addresses may no longer work.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added

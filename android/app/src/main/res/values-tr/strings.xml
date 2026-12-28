@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="file_policy">Mac dosyayı reddetti. Adı, uzantıyı, 1 GiB sınırını ve süren aktarımları kontrol et.</string>
     <string name="connected_to_mac">Mac\'e bağlı</string>
     <string name="channel_name">Pano bağlantısı</string>
     <string name="notif_bluetooth_off">Bluetooth kapalı</string>
     <string name="notif_waiting_for_mac">Mac bekleniyor</string>
+    <string name="notif_approval_needed">Mac\'i Pano\'da onayla</string>
+    <string name="unknown_mac">Bilinmeyen Mac</string>
     <string name="send_to_mac">Mac\'e gönder</string>
     <string name="tile_not_connected">Bağlı değil</string>
     <string name="clipboard_empty">Pano boş</string>
@@ -27,8 +30,12 @@
     <string name="status_bt_off_body">Mac\'e ulaşmak için Bluetooth\'u aç.</string>
     <string name="status_waiting_title">Mac aranıyor</string>
     <string name="status_waiting_body">Mac\'te Pano\'yu aç ve yaklaşık 10 metre yakında tut. İlk seferde iki cihaz da eşleşme onayı ister.</string>
+    <string name="status_waiting_approved_body">%1$s (%2$s) bekleniyor. Mac\'te Pano\'yu aç ve yaklaşık 10 metre yakında tut.</string>
+    <string name="status_approval_title">Bu Mac onaylansın mı?</string>
+    <string name="status_approval_body">%1$s (%2$s) bağlanmak istiyor. Yalnız kendi Mac\'inse onayla.</string>
     <string name="status_connected_title">Mac\'e bağlı</string>
     <string name="status_connected_body">Mac\'te kopyaladığın her şey burada yapıştırılmaya hazır.</string>
+    <string name="status_connected_peer_body">%1$s (%2$s). Mac\'te kopyaladığın her şey burada yapıştırılmaya hazır.</string>
     <string name="setup_title">Kurulum</string>
     <string name="step_permission_title">Bluetooth\'a izin ver</string>
     <string name="step_permission_body">Pano, Mac\'e bununla ulaşır.</string>
@@ -44,4 +51,13 @@
     <string name="start_pano">Pano\'yu başlat</string>
     <string name="stop_pano">Pano\'yu durdur</string>
     <string name="turn_on_bluetooth">Bluetooth\'u aç</string>
+    <string name="approve_mac">Mac\'i onayla</string>
+    <string name="forget_mac">Mac\'i unut</string>
+    <string name="approval_dialog_title">Bu Mac onaylansın mı?</string>
+    <string name="approval_dialog_body">%1$s\n%2$s\n\nYalnız kendi Mac\'inse onayla. Onaydan sonra Pano bu Mac yeniden bağlandığında kendiliğinden kabul eder.</string>
+    <string name="action_approve">Onayla</string>
+    <string name="action_reject">Reddet</string>
+    <string name="forget_dialog_title">Bu Mac unutulsun mu?</string>
+    <string name="forget_dialog_body">%1$s\n%2$s\n\nBağlantı kesilir, süren dosya aktarımları durur ve başka bir Mac onaylayabilmen için Pano kapatılır.</string>
+    <string name="action_forget">Unut</string>
 </resources>

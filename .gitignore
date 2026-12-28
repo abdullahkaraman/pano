@@ -8,4 +8,11 @@ mac/build/
 keystore.properties
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+.env
+.env.*
+!.env.example
 dist/

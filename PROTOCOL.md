@@ -52,10 +52,21 @@ bağlantıda `hello` gelmeden kontrol çerçevesi göndermez. Karakteristik yoks
 
 - `id`: rastgele UUID. `key`: her aktarımda yeni 32 rastgele baytın base64'ü.
 - `size`: bayt; -1 bilinmiyor.
-- `reason`: `no_wifi` (ortak ağ yok ya da adreslere ulaşılamadı) veya `error`.
+- `reason` için `no_wifi` (ortak ağ yok ya da adreslere ulaşılamadı), `policy` (dosya kabul edilmedi) veya `error` kullanılır.
 - `hosts`: telefonun açık, loopback olmayan `wlan*`, `swlan*`, `ap*`, `eth*`, `tun*` (VPN)
-  arayüzlerindeki IPv4 adresleri, bu sırayla. Hiç yoksa `no_wifi`. Mac sırayla dener, adres
-  başına yaklaşık 4 saniye.
+  arayüzlerindeki IPv4 adresleri, bu sırayla. Hiç yoksa `no_wifi`. Mac ilk sekiz girdide
+  yalnız RFC 1918, 169.254.0.0/16 ve 100.64.0.0/10 adreslerini, 1024 ve üzeri portlarda
+  sırayla dener. Adres başına yaklaşık 4 saniye bekler.
+
+### Dosya kabulü
+
+Her uç kendi onayladığı tek eşten gelen teklifleri işler. Alıcı aynı anda en fazla iki
+dosya alır. Boyut bilinmese bile yazılan veri dosya başına 1 GiB ile sınırlıdır.
+Boyut bildirilmişse son kayıtla birlikte toplamın bu boyuta eşit olması gerekir.
+Ad gizli olamaz, dizin içeremez ve UTF-8 olarak en fazla 200 bayt olabilir.
+Son uzantı büyük/küçük harf ayrımı olmadan şu listede olmalıdır.
+
+`jpg jpeg png gif webp heic heif avif bmp tif tiff dng mp4 mov m4v mkv webm avi 3gp mp3 m4a aac wav flac ogg opus amr pdf txt md csv tsv json docx xlsx pptx odt ods odp`
 
 ### Akış
 

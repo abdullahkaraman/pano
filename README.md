@@ -39,7 +39,10 @@ The interface (menu bar, phone screens, notifications) follows the device langua
 ### From a release
 
 1. Download `Pano-mac-<version>.zip` and `Pano-android-<version>.apk` from the
-   [releases page](https://github.com/abdullahkaraman/pano/releases).
+   [releases page](https://github.com/iyigirisim/pano/releases). Before opening either
+   file, compare its `shasum -a 256` output with the SHA-256 shown on GitHub. Stop if
+   they differ. This checks the download against GitHub's copy. The Mac ad-hoc
+   signature does not authenticate the publisher.
 2. **Mac:** unzip and move `Pano.app` to `/Applications`. The app is ad-hoc signed and
    not notarized (notarization needs a paid Apple Developer account), so macOS will
    refuse the first launch. Right-click `Pano.app`, choose **Open**, then **Open** again.
@@ -47,7 +50,8 @@ The interface (menu bar, phone screens, notifications) follows the device langua
    Security** and click **Open Anyway**. Do not turn Gatekeeper off globally. If you
    prefer not to trust a downloaded binary, build from source instead.
 3. **Android:** open the APK on the phone and allow installing from your browser or file
-   manager when asked.
+   manager when asked. If Android rejects an update, keep your installed app and
+   verify the signing certificate. See [release checks](RELEASING.md#verify-downloads).
 
 ### Build from source
 
@@ -76,8 +80,10 @@ Or install `android/app/build/outputs/apk/debug/app-debug.apk` by hand.
 2. **Phone:** open Pano, tap **Start**, grant the permissions, then tap **Remove
    battery restriction** and allow it.
 3. **Pairing:** on first connection both devices show a Bluetooth pairing prompt.
-   Confirm it on both. Pairing is normal operating system bonding, triggered because the
-   characteristics require encryption.
+   Check that the pairing codes match if shown. Confirm on both. Then open Pano on
+   Android to approve your Mac. Allow your phone in the Mac prompt when it reconnects.
+   Only approve a connection you initiated. Each app remembers one device, even after
+   restart. A previous Bluetooth pairing alone does not grant access after upgrading.
 4. **Quick Settings tile:** swipe down twice, tap the edit (pencil) button, and drag the
    **Pano** tile into the active area.
 5. **Share menu:** in any app, share text or files and choose **Send to Mac**.
@@ -93,6 +99,10 @@ not in "Sleeping apps" or "Deep sleeping apps"; add it to "Never sleeping apps".
 
 ## Privacy
 
+**Version note.** Releases through 0.3.0 lack the in-app device approvals, text
+pattern filter and incoming file restrictions described here. Use both updated
+apps together. On older builds, turn off automatic sending before copying secrets.
+
 - There is no server. Clipboard text goes directly between the Mac and the phone over
   Bluetooth.
 - File bytes go over the local network, or over your VPN when the devices share no Wi-Fi. They
@@ -101,11 +111,21 @@ not in "Sleeping apps" or "Deep sleeping apps"; add it to "Never sleeping apps".
   connection, including one to a Mac on the same Wi-Fi. Pano connects to nothing else.
 - On the Mac, clipboard content that password managers mark as concealed, transient or
   auto-generated is never sent.
-- The Bluetooth link is encrypted by bonding (LE Secure Connections).
+- The Mac checks clipboard text locally for common API keys, access tokens and private
+  key formats. A match skips the entire text, including when you choose **Send clipboard now**.
+  The filter can miss secrets or flag sample code. It does not scan files or text from the phone.
+- Update both apps for these controls. Pano uses the encrypted Bluetooth connection
+  and remembers the system device identifier on each side. To switch devices, forget
+  the old device in Pano on both ends, reopen the apps and repeat setup. Remove the
+  Bluetooth pairing in system settings too if you no longer trust a device.
 
 ## Known limits
 
 - Clipboard text is at most 256 KiB.
+- Each receiver accepts up to two files at once, each up to 1 GiB. Automatic saving
+  is limited to the [listed extensions](PROTOCOL.md#dosya-kabulü). Hidden files,
+  installers, scripts and archives are excluded. The extension check cannot verify
+  file contents. Only open files you expected.
 - Guest or office Wi-Fi networks that isolate devices from each other, and some VPNs, block
   file transfers.
 - The Mac app is not notarized; see Install above.

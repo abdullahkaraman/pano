@@ -88,6 +88,7 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val outgoing = Executors.newSingleThreadExecutor()
     private val waiting = mutableMapOf<String, Offer>() // yalnız ana thread
+    private val receiving = mutableSetOf<String>() // yalnız ana thread
     private val noteIds = AtomicInteger(100)
 
     private val sockets = mutableSetOf<Closeable>() // `stopped` ile birlikte kendi kilidi altında
@@ -104,7 +105,18 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
     fun send(files: List<OutFile>) = files.forEach { outgoing.execute { upload(it) } }
 
     fun onOffer(message: JSONObject) {
-        val id = message.optString("id")
+        val id = message.opt("id") as? String ?: return
+        if (id.length != 36 || runCatching { UUID.fromString(id) }.isFailure) return
+        val size = when (val n = message.opt("size")) {
+            is Long -> n
+            is Int -> n.toLong()
+            else -> -2L
+        }
+        val incoming = IncomingFile.accept(message.opt("name") as? String ?: "", size)
+        if (incoming == null || receiving.size >= 2 || id in receiving || id in waiting) {
+            sendControl(fail(id, "policy"))
+            return
+        }
         val key = try {
             Base64.getDecoder().decode(message.optString("key"))
         } catch (_: IllegalArgumentException) {
@@ -113,13 +125,22 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
         when {
             key.size != 32 -> sendControl(fail(id, "error"))
             macHosts().isEmpty() -> sendControl(fail(id, "no_wifi"))
-            else -> thread { download(id, key, sanitizeName(message.optString("name")), message.optLong("size", -1)) }
+            else -> {
+                receiving.add(id)
+                thread {
+                    try { download(id, key, incoming) }
+                    finally { main.post { receiving.remove(id) } }
+                }
+            }
         }
     }
 
     fun onFail(message: JSONObject) {
         val offer = waiting[message.optString("id")] ?: return
-        if (message.optString("reason") == "no_wifi") offer.reason = R.string.no_wifi
+        when (message.optString("reason")) {
+            "no_wifi" -> offer.reason = R.string.no_wifi
+            "policy" -> offer.reason = R.string.file_policy
+        }
         offer.server.close()
     }
 
@@ -157,7 +178,9 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
         }
     }
 
-    private fun download(id: String, key: ByteArray, name: String, size: Long) = awake {
+    private fun download(id: String, key: ByteArray, incoming: IncomingFile) = awake {
+        val name = incoming.name
+        val size = incoming.size
         val link = try {
             listen(id, key) { hosts, port ->
                 JSONObject().put("t", "ready").put("id", id).put("hosts", hosts).put("port", port)
@@ -179,7 +202,7 @@ class Transfers(private val context: Context, private val sendControl: (JSONObje
             val row = resolver.insert(place.collection, values) ?: throw IOException("insert")
             partial = row
             val output = resolver.openOutputStream(row) ?: throw IOException("open")
-            output.use { link.receive(it, size, progress(note, name, R.string.receiving_from_mac, size)) }
+            output.use { link.receive(it, incoming, progress(note, name, R.string.receiving_from_mac, size)) }
             val published = resolver.update(row, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
             if (published != 1) throw IOException("publish")
             partial = null

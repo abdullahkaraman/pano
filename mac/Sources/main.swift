@@ -2,8 +2,9 @@ import AppKit
 import ServiceManagement
 
 /// Menü çubuğu uygulaması: panoyu izler, telefona gönderir; telefondan geleni panoya yazar.
-final class App: NSObject, NSApplicationDelegate {
+final class App: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private let bridge = Bridge()
+    private weak var approvalWindow: NSWindow?
     private lazy var transfers = Transfers(bridge: bridge)
     private lazy var notifier = Notifier()
     private var state = (text: NSLocalizedString("starting", comment: ""), connected: false)
@@ -15,6 +16,7 @@ final class App: NSObject, NSApplicationDelegate {
     private let stateItem = NSMenuItem(title: NSLocalizedString("starting", comment: ""), action: nil, keyEquivalent: "")
     private let autoItem = NSMenuItem(title: NSLocalizedString("menu.auto_send", comment: ""), action: #selector(toggleAuto), keyEquivalent: "")
     private let loginItem = NSMenuItem(title: NSLocalizedString("menu.launch_at_login", comment: ""), action: #selector(toggleLogin), keyEquivalent: "")
+    private let forgetItem = NSMenuItem(title: NSLocalizedString("menu.forget_phone", comment: ""), action: #selector(forgetPhone), keyEquivalent: "")
 
     private var autoSend: Bool {
         get { UserDefaults.standard.object(forKey: "autoSend") as? Bool ?? true }
@@ -31,17 +33,21 @@ final class App: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         let sendNow = NSMenuItem(title: NSLocalizedString("menu.send_now", comment: ""), action: #selector(sendNow), keyEquivalent: "")
         let sendFile = NSMenuItem(title: NSLocalizedString("menu.send_file", comment: ""), action: #selector(chooseFiles), keyEquivalent: "")
-        for i in [sendNow, sendFile, autoItem, loginItem] { i.target = self; menu.addItem(i) }
+        for i in [sendNow, sendFile, autoItem, loginItem, forgetItem] { i.target = self; menu.addItem(i) }
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: NSLocalizedString("menu.quit", comment: ""), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
         refreshChecks()
 
         bridge.onState = { [weak self] text, connected in
+            if let self, self.bridge.candidate == nil, let window = self.approvalWindow,
+               NSApp.modalWindow === window { NSApp.abortModal() }
             self?.state = (text, connected)
             self?.render()
         }
         bridge.onReceive = { [weak self] text in self?.receive(text) }
+        // Ana kuyruk bloğunun içinden runModal, pencere kapanana kadar Bluetooth olaylarını durdururdu.
+        bridge.onCandidate = { [weak self] in RunLoop.main.perform { self?.askApproval() } }
         transfers.onProgress = { [weak self] percent in
             self?.progress = percent
             self?.render()
@@ -65,8 +71,20 @@ final class App: NSObject, NSApplicationDelegate {
     private func tick() {
         guard pasteboard.changeCount != lastChange else { return }
         lastChange = pasteboard.changeCount
-        guard autoSend, let text = shareableText() else { return }
-        bridge.send(text)
+        if autoSend { sendClipboard(manual: false) }
+    }
+
+    private func sendClipboard(manual: Bool) {
+        guard let text = shareableText() else {
+            if manual { stateItem.title = NSLocalizedString("status.nothing_to_send", comment: "") }
+            return
+        }
+        guard !looksLikeSecret(text) else {
+            if manual { stateItem.title = NSLocalizedString("status.private_text", comment: "") }
+            return
+        }
+        let reason = bridge.send(text)
+        if manual, let reason { stateItem.title = reason }
     }
 
     /// Parola yöneticilerinin gizli/geçici işaretlediği içerik gönderilmez (nspasteboard.org).
@@ -96,6 +114,54 @@ final class App: NSObject, NSApplicationDelegate {
         stateItem.title = percent.map { String(format: NSLocalizedString("status.transferring", comment: ""), $0) } ?? state.text
     }
 
+    // MARK: Telefon onayı
+
+    private func askApproval() {
+        guard let phone = bridge.candidate else { return } // bu arada koptu ya da yanıtlandı
+        let name = phone.name ?? NSLocalizedString("peer.unnamed", comment: "")
+        let allowed = confirm(
+            String(format: NSLocalizedString("peer.approve_title", comment: ""), name),
+            String(format: NSLocalizedString("peer.approve_info", comment: ""), phone.id.uuidString),
+            action: NSLocalizedString("peer.approve", comment: ""),
+            cancel: NSLocalizedString("peer.decline", comment: ""), approving: true)
+        guard bridge.candidate == phone else { return }
+        guard allowed else { bridge.decline(phone.id); return }
+        lastChange = pasteboard.changeCount // onaydan önce kopyalanan gönderilmesin
+        bridge.approve(phone.id)
+    }
+
+    @objc private func forgetPhone() {
+        guard confirm(
+            NSLocalizedString("peer.forget_title", comment: ""),
+            NSLocalizedString("peer.forget_info", comment: ""),
+            action: NSLocalizedString("peer.forget", comment: ""),
+            cancel: NSLocalizedString("peer.cancel", comment: "")) else { return }
+        bridge.forget()
+        NSApp.terminate(nil) // bekleyen dosyalar yeni telefona gitmesin
+    }
+
+    /// Return ile yanlışlıkla onaylanmaz: eylem düğmesine tıklamak gerekir.
+    private func confirm(_ title: String, _ info: String, action: String, cancel: String, approving: Bool = false) -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = info
+        let cancelButton = alert.addButton(withTitle: cancel)
+        cancelButton.keyEquivalent = "\u{1b}"
+        let actionButton = alert.addButton(withTitle: action)
+        actionButton.keyEquivalent = ""
+        actionButton.hasDestructiveAction = !approving
+        alert.window.initialFirstResponder = cancelButton
+        if approving { approvalWindow = alert.window }
+        defer { approvalWindow = nil }
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        menuItem != forgetItem || bridge.hasTrustedPhone
+    }
+
     // MARK: Dosya gönderme
 
     @objc private func chooseFiles() {
@@ -120,8 +186,8 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     @objc private func sendNow() {
-        guard let text = shareableText() else { stateItem.title = NSLocalizedString("status.nothing_to_send", comment: ""); return }
-        if let reason = bridge.send(text) { stateItem.title = reason }
+        render()
+        sendClipboard(manual: true)
     }
 
     @objc private func toggleAuto() {
