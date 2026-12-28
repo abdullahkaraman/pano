@@ -64,7 +64,9 @@ Her uç kendi onayladığı tek eşten gelen teklifleri işler. Alıcı aynı an
 dosya alır. Boyut bilinmese bile yazılan veri dosya başına 1 GiB ile sınırlıdır.
 Boyut bildirilmişse son kayıtla birlikte toplamın bu boyuta eşit olması gerekir.
 Ad gizli olamaz, dizin içeremez ve UTF-8 olarak en fazla 200 bayt olabilir.
-Son uzantı büyük/küçük harf ayrımı olmadan şu listede olmalıdır.
+Android 0.4.2 ve sonrası ayrıca onaylı Mac'ten gelen `.apk` dosyalarını aynı sınırlarla
+İndirilenler'e kaydeder. Bildirim klasörü açar. Kurulumu yalnız kullanıcı başlatır.
+Mac APK kabul etmez. İki yön için ortak uzantılar büyük/küçük harf ayrımı olmadan aşağıdadır.
 
 `jpg jpeg png gif webp heic heif avif bmp tif tiff dng mp4 mov m4v mkv webm avi 3gp mp3 m4a aac wav flac ogg opus amr pdf txt md csv tsv json docx xlsx pptx odt ods odp`
 

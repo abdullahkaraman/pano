@@ -126,7 +126,9 @@ Eski sürümlerde hassas bilgi kopyalamadan önce otomatik göndermeyi kapat.
 - Pano metni en fazla 256 KiB.
 - Aynı anda en fazla iki dosya alınır. Dosya başına sınır 1 GiB.
   Yalnız [listedeki uzantılar](PROTOCOL.md#dosya-kabulü) otomatik kaydedilir.
-  Gizli dosyalar, kurulum paketleri, betikler ve arşivler kapsam dışı.
+  Android 0.4.2 ve sonrası onaylı Mac'ten gelen APK'ları da kabul eder.
+  Bildirime dokunarak İndirilenler'i aç. Kurulumu başlatmak için APK'yı kendin aç.
+  Mac APK kabul etmez. Gizli dosyalar, diğer kurulum paketleri, betikler ve arşivler kapsam dışı.
   Uzantı kontrolü içeriği doğrulamaz. Yalnız beklediğin dosyaları aç.
 - Cihazları birbirinden yalıtan misafir ya da ofis Wi-Fi ağları ve bazı VPN'ler dosya
   aktarımını engeller.

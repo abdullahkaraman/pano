@@ -123,8 +123,10 @@ apps together. On older builds, turn off automatic sending before copying secret
 
 - Clipboard text is at most 256 KiB.
 - Each receiver accepts up to two files at once, each up to 1 GiB. Automatic saving
-  is limited to the [listed extensions](PROTOCOL.md#dosya-kabulü). Hidden files,
-  installers, scripts and archives are excluded. The extension check cannot verify
+  is limited to the [listed extensions](PROTOCOL.md#dosya-kabulü). Android 0.4.2+
+  accepts APKs from your approved Mac. Tap the notification to open Downloads,
+  then open the APK yourself to start installation. Mac receivers reject APKs.
+  Hidden files, other installers, scripts and archives remain excluded. The extension check cannot verify
   file contents. Only open files you expected.
 - Guest or office Wi-Fi networks that isolate devices from each other, and some VPNs, block
   file transfers.

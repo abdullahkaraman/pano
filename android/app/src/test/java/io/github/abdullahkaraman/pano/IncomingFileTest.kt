@@ -12,10 +12,21 @@ class IncomingFileTest {
             assertEquals(name, IncomingFile.accept(name, limit)?.name)
         }
         for (name in listOf("", "file", ".hidden.txt", "../a.pdf", "a\\b.pdf", "a\n.pdf", "a\u202Ecod.pdf",
-            "a.jpg.command", "setup.apk", "installer.pkg", "run.sh", "macro.docm", "site.html",
+            "a.jpg.command", "installer.pkg", "run.sh", "macro.docm", "site.html",
             "image.jpg ", "ü".repeat(99) + ".jpg")) {
             assertNull(IncomingFile.accept(name, 1))
         }
+    }
+
+    @Test fun apkDownloads() {
+        for (name in listOf("Pano-android-0.4.2.apk", "My App.APK")) {
+            assertEquals(name, IncomingFile.accept(name, limit)?.name)
+        }
+        for (name in listOf(".apk", "../app.apk", "app.apk.sh", "app.apks", "app.xapk", "app.aab")) {
+            assertNull(IncomingFile.accept(name, 1))
+        }
+        assertNull(IncomingFile.accept("app.apk", limit + 1))
+        assertEquals(false, IncomingFile.accept("app.apk", -1)?.permits(limit + 1, false))
     }
 
     @Test fun declaredSize() {

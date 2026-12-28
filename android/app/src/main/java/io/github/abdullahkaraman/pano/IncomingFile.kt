@@ -4,7 +4,7 @@ package io.github.abdullahkaraman.pano
 class IncomingFile private constructor(val name: String, val size: Long) {
     companion object {
         const val LIMIT = 1L shl 30
-        private val extensions = "jpg jpeg png gif webp heic heif avif bmp tif tiff dng mp4 mov m4v mkv webm avi 3gp mp3 m4a aac wav flac ogg opus amr pdf txt md csv tsv json docx xlsx pptx odt ods odp".split(' ').toSet()
+        private val extensions = "jpg jpeg png gif webp heic heif avif bmp tif tiff dng mp4 mov m4v mkv webm avi 3gp mp3 m4a aac wav flac ogg opus amr pdf txt md csv tsv json docx xlsx pptx odt ods odp apk".split(' ').toSet()
 
         fun accept(name: String, size: Long): IncomingFile? {
             if (size !in -1L..LIMIT || name.toByteArray().size > 200 ||

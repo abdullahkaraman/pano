@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.2] - 2026-12-28
+
+### Added
+- Android saves APKs from the approved Mac to Downloads. Tapping the notification
+  opens Downloads. Installation requires opening the file manually. Pano requests
+  no installer permission. Mac receivers still reject APKs.
+
 ## [0.4.1] - 2026-12-28
 
 ### Fixed
